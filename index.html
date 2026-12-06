@@ -16,134 +16,99 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; user-select: none; }
   body { background: var(--bg); color: #f1f5f9; width: 100vw; height: 100vh; overflow: hidden; position: relative; }
-
-  /* 画面いっぱいに広がる3Dマップ領域 */
   main { width: 100%; height: 100%; position: relative; overflow: hidden; }
   .screen { display: none; width: 100%; height: 100%; position: relative; }
   .screen.active { display: block; }
   canvas.view-3d { width: 100%; height: 100%; display: block; touch-action: none; }
 
-  /* === 手書き画像通りの画面内オーバーレイHUD === */
-  /* 左上横並び: 資金・資材・国民・戦力 */
-  .hud-top-left {
-    position: fixed; top: 10px; left: 8px; z-index: 40;
-    display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 105px);
-  }
-  .res-pill {
-    background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(4px);
-    padding: 4px 7px; border-radius: 6px; border: 1px solid #334155;
-    font-size: 0.7rem; font-weight: bold; white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
-  }
+  /* 左上横並び: プレイヤーLv・資金・資材・国民・戦力 */
+  .hud-top-left { position: fixed; top: 8px; left: 8px; z-index: 40; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 102px); }
+  .res-pill { background: rgba(2, 6, 23, 0.88); padding: 4px 7px; border-radius: 6px; border: 1px solid #334155; font-size: 0.66rem; font-weight: bold; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 
-  /* 右上縦並び: アイテム商店・同盟 */
-  .hud-top-right {
-    position: fixed; top: 10px; right: 8px; z-index: 40;
-    display: flex; flex-direction: column; gap: 6px; width: 90px;
-  }
-  .side-menu-btn {
-    background: linear-gradient(180deg, rgba(15,23,42,0.92) 0%, rgba(2,6,23,0.96) 100%);
-    border: 1.5px solid #fbbf24; color: #fef08a; padding: 8px 4px; border-radius: 8px;
-    font-size: 0.72rem; font-weight: bold; text-align: center; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.7);
-  }
+  /* 右上縦並び: アイテム商店・同盟・持ち物・メール・ランキング */
+  .hud-top-right { position: fixed; top: 8px; right: 8px; z-index: 40; display: flex; flex-direction: column; gap: 5px; width: 88px; }
+  .side-menu-btn { background: linear-gradient(180deg, rgba(15,23,42,0.94) 0%, rgba(2,6,23,0.98) 100%); border: 1.5px solid #fbbf24; color: #fef08a; padding: 6px 4px; border-radius: 8px; font-size: 0.68rem; font-weight: bold; text-align: center; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.75); position: relative; }
   .side-menu-btn:active { transform: scale(0.94); }
   .side-menu-btn.alliance { border-color: #38bdf8; color: #bae6fd; }
+  .side-menu-btn.bag { border-color: #34d399; color: #a7f3d0; }
+  .side-menu-btn.mail { border-color: #f472b6; color: #fbcfe8; }
+  .side-menu-btn.rank { border-color: #c084fc; color: #e9d5ff; }
+  .mail-badge { position: absolute; top: -4px; right: -4px; background: #ef4444; color: #fff; font-size: 0.58rem; padding: 1px 5px; border-radius: 99px; display: none; }
 
-  /* 左下「自国」・右下「世界」ボタン */
-  .hud-bottom-left { position: fixed; bottom: 14px; left: 12px; z-index: 40; }
-  .hud-bottom-right { position: fixed; bottom: 14px; right: 12px; z-index: 40; }
-  .nav-corner-btn {
-    background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
-    border: 2px solid #475569; color: #94a3b8; width: 88px; height: 48px;
-    border-radius: 10px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.8);
-  }
-  .nav-corner-btn.active {
-    border-color: #38bdf8; color: #fff;
-    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
-    box-shadow: 0 0 15px rgba(56,189,248,0.6);
-  }
+  /* 左下「自国」・右下「世界」 */
+  .hud-bottom-left { position: fixed; bottom: 14px; left: 10px; z-index: 40; }
+  .hud-bottom-right { position: fixed; bottom: 14px; right: 10px; z-index: 40; }
+  .nav-corner-btn { background: linear-gradient(180deg, #1e293b 0%, #020617 100%); border: 2px solid #475569; color: #94a3b8; width: 84px; height: 48px; border-radius: 10px; font-size: 0.88rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.8); }
+  .nav-corner-btn.active { border-color: #38bdf8; color: #fff; background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%); box-shadow: 0 0 15px rgba(56,189,248,0.6); }
 
-  /* 下部中央の駐機スロット（自国・世界ボタンの間に配置） */
-  .quick-deck {
-    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-    width: calc(100% - 212px); max-width: 240px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
-    background: rgba(2,6,23,0.85); padding: 4px; border-radius: 8px; border: 1px solid #334155; z-index: 35;
-  }
+  .quick-deck { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 204px); max-width: 240px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: rgba(2,6,23,0.88); padding: 4px; border-radius: 8px; border: 1px solid #334155; z-index: 35; }
   .deck-slot { background: #0f172a; border: 1px solid #475569; border-radius: 4px; padding: 1px; text-align: center; cursor: pointer; }
-  .deck-slot img { width: 100%; height: 24px; object-fit: contain; display: block; }
+  .deck-slot img { width: 100%; height: 26px; object-fit: cover; border-radius: 2px; display: block; }
   .deck-lv { font-size: 0.52rem; color: #fbbf24; font-weight: bold; }
-  .label-3d {
-    position: absolute; transform: translate(-50%, -100%);
-    background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(2,6,23,0.98) 100%);
-    border: 1.5px solid #38bdf8; color: #f8fafc; padding: 4px 9px; border-radius: 5px;
-    font-size: 0.68rem; font-weight: bold; white-space: nowrap; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.85); z-index: 15; text-align: center; pointer-events: auto;
-  }
+  .label-3d { position: absolute; transform: translate(-50%, -100%); background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(2,6,23,0.98) 100%); border: 1.5px solid #38bdf8; color: #f8fafc; padding: 4px 9px; border-radius: 5px; font-size: 0.68rem; font-weight: bold; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.85); z-index: 15; text-align: center; pointer-events: auto; }
   .label-3d:active { transform: translate(-50%, -100%) scale(0.92); border-color: #fbbf24; }
   .label-3d.my-base-tag { border-color: #38bdf8; background: linear-gradient(180deg, #0369a1 0%, #0c4a6e 100%); }
   .label-3d.enemy-tag { border-color: #ef4444; }
   .label-3d.boss-tag { border-color: #fbbf24; background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%); animation: pulseTag 1.5s infinite; }
   @keyframes pulseTag { 0%, 100% { box-shadow: 0 0 8px #ef4444; } 50% { box-shadow: 0 0 18px #fbbf24; } }
 
-  /* 施設内部へ移動したときのロケーションビュー */
-  .interior-view {
-    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 45;
-    flex-direction: column; overflow-y: auto; padding: 54px 14px 74px 14px;
-    animation: zoomEnter 0.25s ease-out;
-  }
+  .interior-view { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 45; flex-direction: column; overflow-y: auto; padding: 62px 14px 74px 14px; animation: zoomEnter 0.25s ease-out; background: linear-gradient(180deg, rgba(15,23,42,0.96) 0%, rgba(2,6,23,0.99) 100%); }
   .interior-view.active { display: flex; }
-  @keyframes zoomEnter { 0% { opacity: 0; transform: scale(1.1); } 100% { opacity: 1; transform: scale(1); } }
-  .interior-hq { background: linear-gradient(180deg, rgba(15,23,42,0.94) 0%, rgba(30,27,75,0.98) 100%); }
-  .interior-city { background: linear-gradient(180deg, rgba(12,74,110,0.94) 0%, rgba(15,23,42,0.98) 100%); }
-  .interior-factory { background: linear-gradient(180deg, rgba(67,20,7,0.94) 0%, rgba(15,23,42,0.98) 100%); }
-  .interior-dex { background: linear-gradient(180deg, rgba(6,78,59,0.94) 0%, rgba(15,23,42,0.98) 100%); }
-  .interior-shop { background: linear-gradient(180deg, rgba(30,41,59,0.96) 0%, rgba(2,6,23,0.98) 100%); }
+  @keyframes zoomEnter { 0% { opacity: 0; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 
   .interior-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 10px; margin-bottom: 12px; }
   .back-btn { background: #ef4444; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; cursor: pointer; }
-  .interior-box { background: rgba(2,6,23,0.78); border: 1px solid rgba(56,189,248,0.4); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .interior-box { background: rgba(15,23,42,0.85); border: 1px solid rgba(56,189,248,0.4); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
 
-  .boss-banner { position: fixed; top: 48px; left: 8px; z-index: 20; background: rgba(127,29,29,0.92); border: 1px solid #ef4444; padding: 4px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: bold; max-width: calc(100% - 110px); }
-  .scan-btn-wrap { position: fixed; top: 78px; left: 8px; z-index: 20; width: 150px; }
+  .inv-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .inv-info { flex: 1; }
+  .inv-title { font-size: 0.82rem; font-weight: bold; margin-bottom: 3px; }
+  .inv-desc { font-size: 0.68rem; color: #94a3b8; }
+  .inv-use-btn { background: #059669; color: #fff; border: 1px solid #34d399; border-radius: 6px; padding: 7px 12px; font-weight: bold; font-size: 0.75rem; cursor: pointer; white-space: nowrap; }
 
-  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2,6,23,0.88); z-index: 60; align-items: center; justify-content: center; padding: 12px; }
+  .rank-row { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px; margin-bottom: 7px; display: flex; align-items: center; gap: 10px; }
+  .rank-num { font-size: 1.05rem; font-weight: bold; width: 32px; text-align: center; color: #fbbf24; }
+  .rank-me { border-color: #38bdf8; background: rgba(3, 105, 161, 0.35); }
+
+  .boss-banner { position: fixed; top: 58px; left: 8px; z-index: 20; background: rgba(127,29,29,0.92); border: 1px solid #ef4444; padding: 4px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: bold; max-width: calc(100% - 108px); }
+  .scan-btn-wrap { position: fixed; top: 92px; left: 8px; z-index: 20; width: 145px; }
+
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2,6,23,0.9); z-index: 60; align-items: center; justify-content: center; padding: 12px; }
   .modal-overlay.open { display: flex; }
-  .modal-card { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 1px solid #38bdf8; border-radius: 8px; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; padding: 14px; }
+  .modal-card { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 1px solid #38bdf8; border-radius: 8px; width: 100%; max-width: 400px; max-height: 88vh; overflow-y: auto; padding: 14px; }
   .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 10px; font-size: 0.9rem; }
   .close-btn { background: #dc2626; color: white; border: none; border-radius: 4px; padding: 4px 10px; font-weight: bold; cursor: pointer; }
 
-  .forge-stage { background: #020617; border: 2px solid #475569; border-radius: 8px; height: 190px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 8px 0; }
+  .forge-stage { background: #020617; border: 2px solid #475569; border-radius: 8px; height: 195px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 8px 0; }
   .hammer-anim { animation: hammerHit 0.32s infinite alternate; transform-origin: bottom right; }
   @keyframes hammerHit { 0% { transform: rotate(-35deg); } 100% { transform: rotate(15deg); } }
-  .sil-img { filter: brightness(0) invert(0.18) drop-shadow(0 0 10px #38bdf8); width: 165px; height: 110px; object-fit: contain; }
-  .cutin-img { width: 175px; height: 115px; object-fit: contain; animation: cutinFlash 0.55s ease-out; }
-  @keyframes cutinFlash { 0% { transform: scale(2); opacity: 0; filter: brightness(3); } 100% { transform: scale(1); opacity: 1; filter: brightness(1); } }
+  .sil-img { filter: brightness(0) invert(0.18) drop-shadow(0 0 10px #38bdf8); width: 180px; height: 115px; object-fit: cover; border-radius: 6px; }
+  .cutin-img { width: 190px; height: 120px; object-fit: cover; border-radius: 6px; border: 1px solid #38bdf8; animation: cutinFlash 0.55s ease-out; }
+  @keyframes cutinFlash { 0% { transform: scale(1.8); opacity: 0; filter: brightness(3); } 100% { transform: scale(1); opacity: 1; filter: brightness(1); } }
 
   .dex-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
   .dex-tab { flex: 1; padding: 6px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; font-size: 0.75rem; font-weight: bold; border-radius: 4px; cursor: pointer; }
   .dex-tab.active { background: #1d4ed8; color: #fff; border-color: #60a5fa; }
   .dex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .dex-item { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 5px; text-align: center; font-size: 0.66rem; cursor: pointer; }
-  .dex-item img { width: 78px; height: 52px; object-fit: contain; display: block; margin: 0 auto; }
+  .dex-item img { width: 100%; height: 54px; object-fit: cover; border-radius: 4px; display: block; margin: 0 auto 3px auto; }
   .dex-item.locked img { filter: brightness(0) invert(0.2); opacity: 0.5; }
 
-  button.action-btn { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: white; border: 1px solid #60a5fa; padding: 10px; border-radius: 6px; font-weight: bold; width: 100%; cursor: pointer; margin-bottom: 7px; font-size: 0.84rem; }
+  button.action-btn { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: white; border: 1px solid #60a5fa; padding: 10px; border-radius: 6px; font-weight: bold; width: 100%; cursor: pointer; margin-bottom: 7px; font-size: 0.82rem; }
   .btn-gold { background: linear-gradient(180deg, #d97706 0%, #b45309 100%) !important; border-color: #fbbf24 !important; }
   .btn-danger { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important; border-color: #f87171 !important; }
   .btn-success { background: linear-gradient(180deg, #059669 0%, #047857 100%) !important; border-color: #34d399 !important; }
-  .badge { padding: 2px 5px; border-radius: 3px; font-size: 0.64rem; font-weight: bold; color: #fff; }
+  .badge { padding: 2px 5px; border-radius: 3px; font-size: 0.62rem; font-weight: bold; color: #fff; }
   .R { background: var(--r-color); } .SR { background: var(--sr-color); } .UR { background: var(--ur-color); } .LR { background: var(--lr-color); color: #000; }
   .ZR { background: linear-gradient(45deg, #ef4444, #f59e0b, #10b981, #3b82f6); }
-  input, select { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #475569; background: #020617; color: white; margin-bottom: 7px; font-size: 0.82rem; }
-  .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 0.75rem; }
+  input, select, textarea { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #475569; background: #020617; color: white; margin-bottom: 7px; font-size: 0.82rem; }
+  .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 0.74rem; }
   .admin-row input { width: 85px; margin-bottom: 0; padding: 5px; text-align: right; }
 
-  .battle-field { background: radial-gradient(circle at 50% 50%, #1e293b 0%, #090d16 100%); border: 1px solid #475569; border-radius: 6px; height: 230px; position: relative; overflow: hidden; display: flex; justify-content: space-between; padding: 8px; margin-bottom: 8px; }
+  .battle-field { background: radial-gradient(circle at 50% 50%, #1e293b 0%, #090d16 100%); border: 1px solid #475569; border-radius: 6px; height: 235px; position: relative; overflow: hidden; display: flex; justify-content: space-between; padding: 8px; margin-bottom: 8px; }
   .army-side { display: flex; flex-direction: column; justify-content: space-around; width: 43%; z-index: 2; }
-  .unit-sprite { background: rgba(15,23,42,0.92); border: 1px solid #475569; padding: 4px; border-radius: 5px; text-align: center; font-size: 0.64rem; transition: transform 0.12s; }
-  .unit-sprite img { width: 62px; height: 40px; object-fit: contain; display: block; margin: 0 auto; }
+  .unit-sprite { background: rgba(15,23,42,0.92); border: 1px solid #475569; padding: 4px; border-radius: 5px; text-align: center; font-size: 0.62rem; transition: transform 0.12s; }
+  .unit-sprite img { width: 66px; height: 40px; object-fit: cover; border-radius: 3px; display: block; margin: 0 auto 2px auto; }
   .unit-sprite.hit-shake { animation: hitShake 0.25s; border-color: #ef4444; background: rgba(127,29,29,0.7); }
   @keyframes hitShake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
   .hp-bar { width: 100%; height: 4px; background: #334155; margin-top: 2px; }
@@ -157,48 +122,79 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
 </style>
 </head>
 <body>
-<!-- 左上横並び: 資金・資材・国民・戦力 -->
+<!-- 左上横並び: プレイヤーLv・資金・資材・国民・戦力 -->
 <div class="hud-top-left">
+  <div class="res-pill" style="color:#fff; border-color:#38bdf8;">Lv.<span id="ui-plv">1</span></div>
   <div class="res-pill" style="color:var(--gold);">資金 <span id="ui-gold">1,000</span></div>
   <div class="res-pill" style="color:var(--mat);">資材 <span id="ui-mat">500</span></div>
   <div class="res-pill" style="color:var(--pop);">国民 <span id="ui-pop">100</span></div>
   <div class="res-pill" style="color:var(--accent);">戦力 <span id="ui-power">0</span></div>
 </div>
 
-<!-- 右上縦並び: アイテム商店・同盟 -->
+<!-- 右上縦並び: アイテム商店・同盟・持ち物・メール・ランキング -->
 <div class="hud-top-right">
   <button class="side-menu-btn" id="btn-open-shop">アイテム商店</button>
   <button class="side-menu-btn alliance" id="btn-open-alliance">同盟</button>
+  <button class="side-menu-btn bag" id="btn-open-bag">持ち物</button>
+  <button class="side-menu-btn mail" id="btn-open-mail">メール<span class="mail-badge" id="ui-mail-badge">0</span></button>
+  <button class="side-menu-btn rank" id="btn-open-rank">ランキング</button>
 </div>
 
 <!-- 左下「自国」・右下「世界」 -->
-<div class="hud-bottom-left">
-  <button class="nav-corner-btn active" id="nav-home">自国</button>
-</div>
-<div class="hud-bottom-right">
-  <button class="nav-corner-btn" id="nav-world">世界</button>
-</div>
+<div class="hud-bottom-left"><button class="nav-corner-btn active" id="nav-home">自国</button></div>
+<div class="hud-bottom-right"><button class="nav-corner-btn" id="nav-world">世界</button></div>
 
 <main>
-  <!-- ① 自国画面（広大なスクロール3Dアイランド） -->
+  <!-- ① 自国画面 -->
   <div id="screen-home" class="screen active">
     <canvas id="home-3d-canvas" class="view-3d"></canvas>
     <div id="home-labels-layer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
     <div class="quick-deck" id="island-unit-grid"></div>
 
-    <!-- 施設内部移動ビュー1: 最高司令官邸 -->
-    <div id="view-hq" class="interior-view interior-hq">
+    <!-- 施設1: 最高司令官邸 -->
+    <div id="view-hq" class="interior-view">
       <div class="interior-header"><h3>最高司令官邸</h3><button class="back-btn" data-back="1">自国へ戻る</button></div>
+      <div class="interior-box" style="font-size:0.8rem; line-height:1.6;">
+        司令官名: <strong style="color:#fff;" id="ui-pname">未設定</strong><br>
+        プレイヤーID: <strong style="color:#38bdf8;" id="ui-cmd-id">UID-0000</strong><br>
+        プレイヤーLv: <strong style="color:#fbbf24;">Lv.<span id="ui-hq-plv">1</span></strong> (EXP: <span id="ui-pexp">0</span>/100)
+      </div>
       <div class="interior-box">
         <input type="text" id="secret-code" placeholder="特別指令コードを入力">
         <button class="action-btn" id="btn-auth-admin">コード認証</button>
         <div id="admin-panel" style="display:none; border-top:2px solid #ef4444; padding-top:10px; margin-top:8px;">
-          <h4 style="color:#fca5a5; margin-bottom:8px; font-size:0.85rem;">管理者モード（全プレイヤー同期設定）</h4>
-          <button class="action-btn btn-gold" id="btn-adm-inf">資金・資材 無限化</button>
+          <h4 style="color:#fca5a5; margin-bottom:8px; font-size:0.85rem;">管理者モード（Firebaseリアルタイム連携）</h4>
+          <button class="action-btn btn-gold" id="btn-adm-inf">資金・資材 無限化（自分のみ）</button>
           <button class="action-btn btn-success" id="btn-adm-pop">国民 +10,000人</button>
           <button class="action-btn btn-danger" id="btn-adm-boss">巨大ワールドボスを強制出現</button>
+          <button class="action-btn" id="btn-adm-items">全20種アイテムを各5個テスト支給</button>
+
+          <!-- 自分のプレイヤーLv操作 -->
           <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #334155; margin:8px 0;">
-            <div style="font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">▼ 確率(％)＆値段設定（全プレイヤーへ自動反映）</div>
+            <div style="font-size:0.75rem; color:#fbbf24; font-weight:bold; margin-bottom:6px;">▼ 自分のプレイヤーLv変更</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px;">
+              <button class="action-btn btn-success" style="margin:0; padding:6px;" id="btn-plv-up1">Lv +1</button>
+              <button class="action-btn btn-success" style="margin:0; padding:6px;" id="btn-plv-up10">Lv +10</button>
+              <button class="action-btn btn-danger" style="margin:0; padding:6px;" id="btn-plv-down1">Lv -1</button>
+            </div>
+          </div>
+
+          <!-- 一斉配布・個別プレゼント送信 -->
+          <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #f472b6; margin:8px 0;">
+            <div style="font-size:0.75rem; color:#f472b6; font-weight:bold; margin-bottom:6px;">▼ プレゼント・メール送信（全員 / ID指定）</div>
+            <input type="text" id="gift-target-id" placeholder="宛先ID（空欄なら全プレイヤーへ一斉送信！）">
+            <input type="text" id="gift-title" placeholder="メール件名（例: 運営からの補給物資）">
+            <input type="text" id="gift-body" placeholder="メッセージ本文">
+            <div class="admin-row"><span>添付 資金</span><input type="number" id="gift-gold" value="5000"></div>
+            <div class="admin-row"><span>添付 資材</span><input type="number" id="gift-mat" value="2500"></div>
+            <div class="admin-row"><span>添付 アイテム</span><select id="gift-item-select" style="width:150px; margin:0; padding:4px;"></select></div>
+            <div class="admin-row"><span>アイテム個数</span><input type="number" id="gift-item-qty" value="1"></div>
+            <button class="action-btn btn-gold" style="margin-top:4px; margin-bottom:0;" id="btn-send-gift">メール＆プレゼントを送信</button>
+          </div>
+
+          <!-- 確率・価格変更（全プレイヤー同期） -->
+          <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #334155; margin:8px 0;">
+            <div style="font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">▼ 確率(％)＆値段設定（全プレイヤー自動反映）</div>
             <div class="admin-row"><span>ZR確率(%)</span><input type="number" id="cfg-zr" value="1"></div>
             <div class="admin-row"><span>LR確率(%)</span><input type="number" id="cfg-lr" value="4"></div>
             <div class="admin-row"><span>UR確率(%)</span><input type="number" id="cfg-ur" value="15"></div>
@@ -207,7 +203,7 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
             <div class="admin-row"><span>製造資金コスト</span><input type="number" id="cfg-gacha-gold" value="300"></div>
             <div class="admin-row"><span>製造資材コスト</span><input type="number" id="cfg-gacha-mat" value="150"></div>
             <div class="admin-row"><span>都市拡張資金</span><input type="number" id="cfg-city-gold" value="500"></div>
-            <button class="action-btn btn-success" style="margin-top:4px; margin-bottom:0;" id="btn-adm-cfg">確率・値段設定を全プレイヤーに反映</button>
+            <button class="action-btn btn-success" style="margin-top:4px; margin-bottom:0;" id="btn-adm-cfg">設定を全プレイヤーに反映</button>
           </div>
           <select id="admin-unit-select"></select>
           <button class="action-btn btn-danger" id="btn-adm-spawn">選択兵器をLv.100で即時配備</button>
@@ -218,22 +214,23 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       </div>
     </div>
 
-    <!-- 施設内部移動ビュー2: 都市 -->
-    <div id="view-city" class="interior-view interior-city">
+    <!-- 施設2: 都市 -->
+    <div id="view-city" class="interior-view">
       <div class="interior-header"><h3>都市</h3><button class="back-btn" data-back="1">自国へ戻る</button></div>
       <div class="interior-box">
         <div style="font-size:0.9rem; margin-bottom:10px;">
           現在の国民数: <strong style="color:#f472b6;"><span id="modal-pop">100</span>人</strong><br>
-          毎秒の税収: <strong style="color:var(--gold);">+<span id="modal-income">10</span> 資金/秒</strong>
+          毎秒の税収: <strong style="color:var(--gold);">+<span id="modal-income">10</span> 資金/秒</strong><span id="tax-boost-tag" style="color:#fbbf24; font-size:0.75rem;"></span>
         </div>
-        <button class="action-btn btn-success" id="btn-upgrade-city" style="margin-bottom:0;">都市を拡張 (+50人 / 費用: 資金500)</button>
+        <button class="action-btn btn-success" id="btn-upgrade-city" style="margin-bottom:0;">都市を拡張 (+50人 / EXP+20)</button>
       </div>
     </div>
 
-    <!-- 施設内部移動ビュー3: 兵器製造工場 -->
-    <div id="view-factory" class="interior-view interior-factory">
+    <!-- 施設3: 兵器製造工場 -->
+    <div id="view-factory" class="interior-view">
       <div class="interior-header"><h3>兵器製造工場</h3><button class="back-btn" data-back="1">自国へ戻る</button></div>
       <div class="interior-box">
+        <div style="font-size:0.74rem; color:#fbbf24; font-weight:bold; margin-bottom:4px;">累計製造: <span id="ui-forge-count">0</span>回（10回ごとに「SR 資金宝箱」獲得 / EXP+15）</div>
         <p id="factory-rate-text" style="font-size:0.7rem; color:#cbd5e1; margin-bottom:6px;"></p>
         <div class="forge-stage" id="forge-stage"><div style="color:#64748b; font-size:0.8rem;">製造ライン待機中...</div></div>
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
@@ -244,8 +241,8 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       </div>
     </div>
 
-    <!-- 施設内部移動ビュー4: 兵器図鑑 -->
-    <div id="view-dex" class="interior-view interior-dex">
+    <!-- 施設4: 兵器図鑑 -->
+    <div id="view-dex" class="interior-view">
       <div class="interior-header"><h3>兵器図鑑</h3><button class="back-btn" data-back="1">自国へ戻る</button></div>
       <div class="dex-tabs">
         <button class="dex-tab active" data-dex="陸軍">陸軍 (30種)</button>
@@ -255,27 +252,55 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       <div class="dex-grid" id="dex-grid"></div>
     </div>
 
-    <!-- アイテム商店ビュー -->
-    <div id="view-shop" class="interior-view interior-shop">
+    <!-- アイテム商店 -->
+    <div id="view-shop" class="interior-view">
       <div class="interior-header"><h3>アイテム商店</h3><button class="back-btn" data-back="1">閉じる</button></div>
       <div class="interior-box">
-        <button class="action-btn btn-gold" id="btn-pack-1">初心者パック (資金+5,000 / 資材+2,500) - ¥160</button>
-        <button class="action-btn btn-gold" id="btn-pack-2">大国バンドル (資金+50,000 / 資材+25,000) - ¥1,500</button>
-        <button class="action-btn btn-gold" id="btn-pack-3">特権ボックス (資金+500,000 / 資材+250,000) - ¥12,000</button>
+        <button class="action-btn btn-gold" id="btn-pack-1">初心者パック (資金+5,000 / 資材+2,500 / SR資金宝箱×2) - ¥160</button>
+        <button class="action-btn btn-gold" id="btn-pack-2">大国バンドル (資金+50,000 / 資材+25,000 / UR資金宝箱×2) - ¥1,500</button>
+        <button class="action-btn btn-gold" id="btn-pack-3">特権ボックス (資金+500,000 / 資材+250,000 / LR伝説コア×1) - ¥12,000</button>
       </div>
     </div>
-  </div>
 
-  <!-- ② 世界マップ（広大な上下左右スクロール＋自国基地＋CPU＆実在プレイヤー基地） -->
+    <!-- 持ち物（インベントリ） -->
+    <div id="view-bag" class="interior-view">
+      <div class="interior-header"><h3>持ち物</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div id="bag-list-container"></div>
+    </div>
+
+    <!-- メール（郵便ポスト） -->
+    <div id="view-mail" class="interior-view">
+      <div class="interior-header"><h3>メール（郵便ポスト）</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div id="mail-list-container"></div>
+    </div>
+
+    <!-- プレイヤーランキング（実在プレイヤーのみ） -->
+    <div id="view-rank" class="interior-view">
+      <div class="interior-header"><h3>プレイヤーランキング</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div id="rank-list-container"></div>
+    </div>
+  </div>
+  
+  <!-- ② 世界マップ（Botあり・実在プレイヤーあり・ワールドボスあり） -->
   <div id="screen-world" class="screen">
     <div class="boss-banner" id="boss-status-bar">巨大ワールドボス 出現監視中...</div>
-    <div class="scan-btn-wrap"><button class="action-btn btn-success" style="padding:6px; font-size:0.75rem;" id="btn-scan-world">周辺を探索する</button></div>
+    <div class="scan-btn-wrap"><button class="action-btn btn-success" style="padding:6px; font-size:0.74rem;" id="btn-scan-world">最新プレイヤー同期</button></div>
     <canvas id="world-3d-canvas" class="view-3d"></canvas>
     <div id="world-labels-layer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
   </div>
 </main>
 
-<!-- 兵器強化＆戦闘モーダル -->
+<!-- 初回プレイ時の司令官名登録モーダル（12文字以下） -->
+<div id="modal-register" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><h3>司令官登録</h3></div>
+    <p style="font-size:0.8rem; color:#cbd5e1; margin-bottom:10px;">「My Own Army」の世界へようこそ！<br>あなたの司令官名（12文字以下）を入力してください。</p>
+    <input type="text" id="input-player-name" maxlength="12" placeholder="司令官名（12文字以内）">
+    <button class="action-btn btn-success" id="btn-register-name">この名前で着任する</button>
+  </div>
+</div>
+
+<!-- 兵器強化モーダル -->
 <div id="modal-unit" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header"><h3>兵器強化</h3><button class="close-btn" data-close="modal-unit">閉じる</button></div>
@@ -283,6 +308,7 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
   </div>
 </div>
 
+<!-- 戦闘モーダル -->
 <div id="modal-battle" class="modal-overlay">
   <div class="modal-card" style="max-width:420px;">
     <div class="modal-header"><h3 id="battle-title">侵攻作戦</h3><button class="close-btn" id="btn-close-battle" data-close="modal-battle">閉じる</button></div>
@@ -291,114 +317,108 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       <div style="display:flex; align-items:center; font-weight:bold; color:#ef4444; font-size:0.85rem;">VS</div>
       <div class="army-side" id="enemy-sprites"></div>
     </div>
-    <div class="battle-log" id="battle-log"></div>
-  </div>
-</div>
 <script>
-// === 1. 本物の軍事写真のような質感を生成するフォトリアルレンダリングエンジン ===
+const FIREBASE_DB = "https://firebaseio.com";
 const UNIT_IMG_CACHE = {};
-
-// 迷彩・金属テクスチャを自動生成
-function makeCamoTexture(baseHex, accentHex, isMetal) {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 128, 128);
-  // リアルなウェザリング・迷彩パターン・パネルライン
-  for (let i = 0; i < 45; i++) {
-    ctx.fillStyle = i % 2 === 0 ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.12)";
-    ctx.beginPath();
-    ctx.ellipse(Math.random() * 128, Math.random() * 128, 8 + Math.random() * 18, 4 + Math.random() * 10, Math.random() * 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = "rgba(0,0,0,0.35)";
-  ctx.lineWidth = 1;
-  for (let y = 16; y < 128; y += 24) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
-  }
-  ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.25;
-  ctx.fillRect(0, 0, 128, 128);
-  const tex = new THREE.CanvasTexture(c);
-  return new THREE.MeshStandardMaterial({ map: tex, metalness: isMetal ? 0.78 : 0.45, roughness: isMetal ? 0.28 : 0.55 });
-}
-
-function createRealistic3DMesh(type, rarity, id) {
-  const group = new THREE.Group();
-  const v = id % 6;
-  const rarHex = { R: "#64748b", SR: "#2563eb", UR: "#9333ea", LR: "#f59e0b", ZR: "#ef4444" }[rarity] || "#64748b";
-  const hullMat = makeCamoTexture(type === "海軍" ? "#475569" : (type === "空軍" ? "#334155" : "#3f4d36"), rarHex, type !== "陸軍");
-  const trimMat = makeCamoTexture("#1e293b", rarHex, true);
-  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9, metalness: 0.1 });
-
-  if (type === "陸軍") {
-    // 履帯（キャタピラ）と転輪
-    for (let side of [-0.76, 0.76]) {
-      const track = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.48, 0.44), rubberMat);
-      track.position.set(0, 0.24, side);
-      group.add(track);
-      for (let wx = -0.9; wx <= 0.9; wx += 0.45) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.48, 16), trimMat);
-        wheel.rotation.x = Math.PI / 2; wheel.position.set(wx, 0.24, side);
-        group.add(wheel);
-      }
-    }
-    // 傾斜装甲車体＋サイドスカート
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 1.25), hullMat); body.position.set(0, 0.56, 0);
-    const glacis = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 1.24), hullMat); glacis.rotation.z = -0.45; glacis.position.set(1.15, 0.52, 0);
-    // 複合装甲砲塔＋スモークディスチャージャー
-    const turret = new THREE.Mesh(new THREE.BoxGeometry(1.25 + v*0.06, 0.46, 1.02), trimMat); turret.position.set(-0.1, 1.0, 0);
-    // サーマルスリーブ付き120mm滑腔砲
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 1.85 + v*0.12, 20), trimMat);
-    barrel.rotation.z = Math.PI / 2; barrel.position.set(1.25, 1.02, 0);
-    const evacuator = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.35, 16), hullMat);
-    evacuator.rotation.z = Math.PI / 2; evacuator.position.set(1.1, 1.02, 0);
-    group.add(body, glacis, turret, barrel, evacuator);
-  } else if (type === "海軍") {
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.5, 0.92), hullMat); hull.position.set(0, 0.25, 0);
-    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.1, 4), hullMat);
-    bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.position.set(2.1, 0.28, 0);
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72 + v*0.08, 0.65), trimMat); bridge.position.set(-0.2, 0.8, 0);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.14, 0.85, 16), rubberMat); mast.position.set(-0.2, 1.38, 0);
-    const radar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.55), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.8 })); radar.position.set(-0.2, 1.78, 0);
-    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.9, 16), trimMat);
-    gun.rotation.z = Math.PI / 2; gun.position.set(1.25, 0.58, 0);
-    group.add(hull, bow, bridge, mast, radar, gun);
-  } else {
-    const fuse = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.1, 16), hullMat);
-    fuse.rotation.z = -Math.PI / 2; fuse.position.set(0.2, 0.52, 0);
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 2.9 + v*0.14), trimMat); wing.position.set(-0.2, 0.5, 0);
-    const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.56, 0.07), trimMat); tailL.position.set(-0.95, 0.78, 0.38); tailL.rotation.x = 0.32;
-    const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.56, 0.07), trimMat); tailR.position.set(-0.95, 0.78, -0.38); tailR.rotation.x = -0.32;
-    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.95, roughness: 0.05 }));
-    canopy.scale.set(2.3, 0.72, 0.82); canopy.position.set(0.45, 0.7, 0);
-    group.add(fuse, wing, tailL, tailR, canopy);
-  }
-  return group;
-}
-
-const thumbRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-thumbRenderer.setSize(220, 145);
-const thumbScene = new THREE.Scene();
-thumbScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-const tLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
-tLight.position.set(5, 8, 6);
-thumbScene.add(tLight);
-const thumbCam = new THREE.PerspectiveCamera(34, 220 / 145, 0.1, 50);
-thumbCam.position.set(2.7, 2.0, 2.9);
-thumbCam.lookAt(0, 0.45, 0);
 
 function getUnit3DImage(id, type, rarity) {
   if (UNIT_IMG_CACHE[id]) return UNIT_IMG_CACHE[id];
-  while (thumbScene.children.length > 2) thumbScene.remove(thumbScene.children[2]);
-  thumbScene.add(createRealistic3DMesh(type, rarity, id));
-  thumbRenderer.render(thumbScene, thumbCam);
-  const url = thumbRenderer.domElement.toDataURL();
+  const c = document.createElement('canvas');
+  c.width = 240; c.height = 140;
+  const ctx = c.getContext('2d');
+  const v = id % 6;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 140);
+  if (type === "陸軍") {
+    skyGrad.addColorStop(0, "#1e3a5f"); skyGrad.addColorStop(0.55, "#93c5fd");
+    skyGrad.addColorStop(0.56, "#a16207"); skyGrad.addColorStop(1, "#451a03");
+  } else if (type === "海軍") {
+    skyGrad.addColorStop(0, "#0f172a"); skyGrad.addColorStop(0.52, "#38bdf8");
+    skyGrad.addColorStop(0.53, "#0369a1"); skyGrad.addColorStop(1, "#082f49");
+  } else {
+    skyGrad.addColorStop(0, "#020617"); skyGrad.addColorStop(0.45, "#0284c7");
+    skyGrad.addColorStop(0.85, "#bae6fd"); skyGrad.addColorStop(1, "#f8fafc");
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, 240, 140);
+
+  const sun = ctx.createRadialGradient(200, 25, 2, 200, 25, 65);
+  sun.addColorStop(0, "rgba(255,255,240,0.85)"); sun.addColorStop(1, "rgba(255,255,240,0)");
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, 240, 140);
+
+  const pal = {
+    R:  { main: "#4b5563", dark: "#1f2937", light: "#9ca3af" },
+    SR: { main: "#1d4ed8", dark: "#1e3a8a", light: "#60a5fa" },
+    UR: { main: "#6d28d9", dark: "#4c1d95", light: "#c084fc" },
+    LR: { main: "#b45309", dark: "#78350f", light: "#fbbf24" },
+    ZR: { main: "#991b1b", dark: "#450a0a", light: "#f87171" }
+  }[rarity];
+
+  ctx.save();
+  if (type === "陸軍") {
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = "rgba(217, 185, 130, 0.25)";
+      ctx.beginPath(); ctx.arc(40 + i * 14, 112 + (i % 3) * 4, 14 + (i % 4) * 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.beginPath(); ctx.ellipse(115, 114, 78, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#111827";
+    ctx.beginPath(); ctx.roundRect(44, 92, 138, 20, 9); ctx.fill();
+    ctx.strokeStyle = "#4b5563"; ctx.lineWidth = 2; ctx.stroke();
+    for (let wx = 54; wx <= 172; wx += 19) {
+      ctx.fillStyle = "#374151"; ctx.beginPath(); ctx.arc(wx, 102, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#9ca3af"; ctx.beginPath(); ctx.arc(wx, 102, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    const hullG = ctx.createLinearGradient(0, 68, 0, 96);
+    hullG.addColorStop(0, pal.light); hullG.addColorStop(0.5, pal.main); hullG.addColorStop(1, pal.dark);
+    ctx.fillStyle = hullG;
+    ctx.beginPath(); ctx.moveTo(38, 92); ctx.lineTo(48, 72); ctx.lineTo(165, 72); ctx.lineTo(192, 86); ctx.lineTo(182, 94); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(62, 72); ctx.lineTo(74, 52); ctx.lineTo(132, 52); ctx.lineTo(156, 66); ctx.lineTo(145, 72); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.2; ctx.stroke();
+    const gunG = ctx.createLinearGradient(0, 56, 0, 64);
+    gunG.addColorStop(0, "#f8fafc"); gunG.addColorStop(0.5, pal.main); gunG.addColorStop(1, "#090d16");
+    ctx.fillStyle = gunG;
+    ctx.fillRect(148, 57, 74 + v * 3, 6);
+    ctx.fillRect(175, 55, 16, 10);
+    ctx.fillRect(216 + v * 3, 55, 8, 10);
+  } else if (type === "海軍") {
+    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.beginPath(); ctx.ellipse(120, 106, 98, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const shipG = ctx.createLinearGradient(0, 74, 0, 106);
+    shipG.addColorStop(0, "#cbd5e1"); shipG.addColorStop(0.45, pal.main); shipG.addColorStop(1, "#0f172a");
+    ctx.fillStyle = shipG;
+    ctx.beginPath(); ctx.moveTo(24, 84); ctx.lineTo(218, 76); ctx.lineTo(198, 104); ctx.lineTo(32, 104); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.light;
+    ctx.beginPath(); ctx.moveTo(74, 82); ctx.lineTo(84, 50 - v * 2); ctx.lineTo(128, 50 - v * 2); ctx.lineTo(142, 80); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(102, 26 - v * 2, 4, 24);
+    ctx.fillRect(92, 32 - v * 2, 24, 3);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(166, 71, 14, 7);
+    ctx.fillRect(178, 72, 18, 3);
+  } else {
+    const jet = ctx.createLinearGradient(10, 70, 55, 70);
+    jet.addColorStop(0, "rgba(56,189,248,0)"); jet.addColorStop(1, "#fbbf24");
+    ctx.fillStyle = jet;
+    ctx.beginPath(); ctx.moveTo(55, 67); ctx.lineTo(12, 70); ctx.lineTo(55, 74); ctx.fill();
+    const airG = ctx.createLinearGradient(0, 48, 0, 82);
+    airG.addColorStop(0, "#f8fafc"); airG.addColorStop(0.45, pal.main); airG.addColorStop(1, "#0f172a");
+    ctx.fillStyle = airG;
+    ctx.beginPath(); ctx.moveTo(222, 72); ctx.lineTo(155, 60); ctx.lineTo(65, 58); ctx.lineTo(52, 68); ctx.lineTo(52, 74); ctx.lineTo(158, 77); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = pal.light;
+    ctx.beginPath(); ctx.moveTo(132, 66); ctx.lineTo(74, 42 - v); ctx.lineTo(64, 65); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(85, 60); ctx.lineTo(58, 36); ctx.lineTo(52, 60); ctx.closePath(); ctx.fill();
+    const canG = ctx.createLinearGradient(145, 52, 178, 62);
+    canG.addColorStop(0, "#fef08a"); canG.addColorStop(1, "#d97706");
+    ctx.fillStyle = canG;
+    ctx.beginPath(); ctx.ellipse(164, 59, 18, 6, 0.12, Math.PI, 0); ctx.fill();
+  }
+  ctx.restore();
+  const url = c.toDataURL();
   UNIT_IMG_CACHE[id] = url;
   return url;
 }
-// === 2. 全90種兵器データ（5レア度 × 3兵種 × 各6種 = 90種） ===
+
 const UNIT_NAMES = {
   "陸軍": {
     "R": ["軽装甲機動車", "歩兵分隊", "牽引式榴弾砲", "偵察バギー", "対戦車砲班", "装甲兵員輸送車"],
@@ -447,14 +467,43 @@ let autoId = 1;
   });
 });
 
-// === 3. セーブデータ＆全プレイヤー共有ワールドデータ ===
-const SAVE_KEY = "world_commander_v9";
-const GLOBAL_CFG_KEY = "world_commander_global_cfg_v9";
+const ITEM_MASTER = [
+  { id: "gold_box_r", rarity: "R", name: "R 資金宝箱", desc: "現在の税収15秒分の資金を即時獲得" },
+  { id: "gold_box_sr", rarity: "SR", name: "SR 資金宝箱", desc: "現在の税収30秒分の資金を即時獲得" },
+  { id: "gold_box_ur", rarity: "UR", name: "UR 資金宝箱", desc: "現在の税収120秒分の資金を即時獲得" },
+  { id: "mat_box_r", rarity: "R", name: "R 資材コンテナ", desc: "資材 +300 を即時獲得" },
+  { id: "mat_box_sr", rarity: "SR", name: "SR 資材コンテナ", desc: "資材 +1,500 を即時獲得" },
+  { id: "stockpile_ur", rarity: "UR", name: "UR 戦略備蓄庫", desc: "資金 +10,000 と資材 +5,000 を獲得" },
+  { id: "pop_r", rarity: "R", name: "R 移住許可証", desc: "都市の国民が +25人 増加" },
+  { id: "pop_sr", rarity: "SR", name: "SR 大規模移住計画書", desc: "都市の国民が +150人 増加" },
+  { id: "tax_boost_ur", rarity: "UR", name: "UR 経済特区指定書", desc: "3分間、毎秒の税収が2倍になる" },
+  { id: "up_r", rarity: "R", name: "R 整備用レンチ", desc: "最強兵器のLvを +1 強化（資源不要）" },
+  { id: "up_sr", rarity: "SR", name: "SR 精密改造キット", desc: "最強兵器のLvを +3 強化（資源不要）" },
+  { id: "up_ur", rarity: "UR", name: "UR 量子コアモジュール", desc: "最強兵器のLvを +10 強化（資源不要）" },
+  { id: "up_lr", rarity: "LR", name: "LR 超兵器設計図", desc: "最強兵器のLvを +20 強化（資源不要）" },
+  { id: "tkt_r", rarity: "R", name: "R 陸海空・製造要請書", desc: "資源消費なしで兵器製造を1回実行" },
+  { id: "tkt_sr", rarity: "SR", name: "SR 精鋭製造チケット", desc: "SR以上確定で兵器製造を1回実行" },
+  { id: "tkt_ur", rarity: "UR", name: "UR 最先端極秘設計図", desc: "UR以上確定で兵器製造を1回実行" },
+  { id: "tkt_lr", rarity: "LR", name: "LR 伝説の兵器召喚コア", desc: "LR以上確定で兵器製造を1回実行" },
+  { id: "atk_buff_sr", rarity: "SR", name: "SR 攻撃指令書", desc: "次の1回の戦闘で自軍攻撃力1.3倍" },
+  { id: "hp_buff_ur", rarity: "UR", name: "UR 緊急修復ナノマシン", desc: "次の1回の戦闘で自軍最大HP1.5倍" },
+  { id: "warp_lr", rarity: "LR", name: "LR 基地転移ビーコン", desc: "世界マップ上の自国基地を新座標へ転移" }
+];
 
+const SAVE_KEY = "my_own_army_save_v10";
 let state = {
-  playerId: "CMD-" + Math.floor(1000 + Math.random() * 9000),
-  myWorldPos: { x: Math.floor((Math.random() - 0.5) * 28), z: Math.floor((Math.random() - 0.5) * 28) },
+  playerId: "UID-" + Math.floor(100000 + Math.random() * 900000),
+  playerName: "",
+  playerLevel: 1,
+  playerExp: 0,
+  myWorldPos: { x: Math.floor((Math.random() - 0.5) * 32), z: Math.floor((Math.random() - 0.5) * 32) },
   gold: 1000, mat: 500, pop: 100, infiniteRes: false, adminUnlocked: false,
+  forgeCount: 0,
+  taxBoostUntil: 0,
+  nextAtkMult: 1.0,
+  nextHpMult: 1.0,
+  inventory: { gold_box_sr: 1 },
+  claimedMailIds: [],
   ownedUnits: [{ uid: 1, masterId: 1, level: 1 }],
   unlockedIds: new Array(1).fill(1),
   nextUid: 2, selectedUid: null, inBattle: false,
@@ -463,15 +512,8 @@ let state = {
   config: { zr: 1, lr: 4, ur: 15, sr: 20, r: 60, gachaGold: 300, gachaMat: 150, cityGold: 500 }
 };
 
-// 世界マップに配置される実在プレイヤー＆CPU基地リスト
-let worldCommanders = [
-  { id: "CMD-7721", name: "司令官ハヤト", x: -12, z: -10, lv: 18, power: 4200, type: "陸軍", isReal: true },
-  { id: "CMD-3904", name: "司令官アキラ", x: 14, z: -8, lv: 25, power: 8900, type: "海軍", isReal: true },
-  { id: "CMD-5182", name: "司令官レン", x: -16, z: 12, lv: 12, power: 2100, type: "空軍", isReal: true },
-  { id: "CMD-9043", name: "司令官カイト", x: 11, z: 15, lv: 34, power: 14500, type: "陸軍", isReal: true },
-  { id: "CMD-1209", name: "司令官ミサキ", x: -4, z: -18, lv: 9, power: 1350, type: "空軍", isReal: true },
-  { id: "CMD-6410", name: "司令官ソラ", x: 18, z: 3, lv: 21, power: 6300, type: "海軍", isReal: true }
-];
+let realPlayersMap = {};
+let globalMails = {};
 
 function saveGame() {
   const { selectedUid, inBattle, activeBoss, ...d } = state;
@@ -480,32 +522,77 @@ function saveGame() {
 function loadGame() {
   const s = localStorage.getItem(SAVE_KEY);
   if (s) { try { Object.assign(state, JSON.parse(s)); } catch (e) {} }
-  const gCfg = localStorage.getItem(GLOBAL_CFG_KEY);
-  if (gCfg) { try { Object.assign(state.config, JSON.parse(gCfg)); } catch (e) {} }
 }
 function resetSaveData() {
   if (confirm("セーブデータを初期化しますか？")) { localStorage.removeItem(SAVE_KEY); location.reload(); }
 }
-// === 4. 広大な上下左右スクロール3D自国基地（最初から最高峰の豪華外観） ===
+
+function addPlayerExp(amount) {
+  state.playerExp += amount;
+  while (state.playerExp >= state.playerLevel * 100) {
+    state.playerExp -= state.playerLevel * 100;
+    state.playerLevel++;
+  }
+}
+
+async function syncWithFirebase() {
+  if (!state.playerName) return;
+  const myPow = getSortedUnits().slice(0, 3).reduce((s, u) => s + getUnitPower(u), 0);
+  try {
+    await fetch(`${FIREBASE_DB}/players/${state.playerId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: state.playerId,
+        name: state.playerName,
+        level: state.playerLevel,
+        power: myPow,
+        x: state.myWorldPos.x,
+        z: state.myWorldPos.z,
+        updatedAt: Date.now()
+      })
+    });
+    const pRes = await fetch(`${FIREBASE_DB}/players.json`);
+    const pData = await pRes.json();
+    if (pData) realPlayersMap = pData;
+
+    const cRes = await fetch(`${FIREBASE_DB}/config.json`);
+    const cData = await cRes.json();
+    if (cData) {
+      Object.assign(state.config, cData);
+      updateUI();
+    }
+
+    const mRes = await fetch(`${FIREBASE_DB}/mails.json`);
+    const mData = await mRes.json();
+    if (mData) {
+      globalMails = mData;
+      updateMailBadge();
+    }
+  } catch (e) {}
+}
+
 let homeScene, homeCam, homeRenderer, homeBldgMeshes = [], patrolTanks = [], radarDish = null;
 let homePan = { x: 0, z: 0 };
 let camTargetPos = { x: 18, y: 20, z: 18 }, camLookAt = { x: 0, y: 0, z: 0 };
 let isZoomedIn = false;
 
-// 指ドラッグ（スワイプ）で上下左右に自由スクロールする操作を追加
-function attachDragScroll(canvasEl, panObj, limit) {
-  let dragging = false, lastX = 0, lastY = 0;
+function attachSmoothDrag(canvasEl, panObj, limit) {
+  let dragging = false, startX = 0, startY = 0, basePanX = 0, basePanZ = 0;
   canvasEl.addEventListener('pointerdown', e => {
     if (isZoomedIn) return;
-    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    basePanX = panObj.x; basePanZ = panObj.z;
   });
   window.addEventListener('pointermove', e => {
     if (!dragging || isZoomedIn) return;
-    const dx = e.clientX - lastX, dy = e.clientY - lastY;
-    lastX = e.clientX; lastY = e.clientY;
-    // 斜めカメラ視点に合わせて上下左右へ自然にスクロール
-    panObj.x = Math.max(-limit, Math.min(limit, panObj.x - (dx + dy) * 0.032));
-    panObj.z = Math.max(-limit, Math.min(limit, panObj.z - (dy - dx) * 0.032));
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const moveRight = -dx * 0.032;
+    const moveDown = -dy * 0.032;
+    panObj.x = Math.max(-limit, Math.min(limit, basePanX + (moveRight + moveDown) * 0.707));
+    panObj.z = Math.max(-limit, Math.min(limit, basePanZ + (moveDown - moveRight) * 0.707));
   });
   window.addEventListener('pointerup', () => { dragging = false; });
 }
@@ -518,7 +605,10 @@ function enterLocation(viewId, bx, bz) {
     document.querySelectorAll('.interior-view').forEach(v => v.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
     if (viewId === 'view-dex') renderDex('陸軍', document.querySelector('.dex-tab'));
-  }, 220);
+    if (viewId === 'view-bag') renderBag();
+    if (viewId === 'view-mail') renderMails();
+    if (viewId === 'view-rank') renderRanking();
+  }, 200);
 }
 
 function exitLocation() {
@@ -543,18 +633,15 @@ function initHome3D() {
   dirLight.position.set(18, 28, 20);
   homeScene.add(dirLight);
 
-  // 広大な海
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.25, metalness: 0.2 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -0.3;
   homeScene.add(sea);
 
-  // 広大な自国アイランド（上下左右にスクロールして見渡せるサイズ）
   const sand = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 17.8, 0.45, 48), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.7 }));
   sand.position.y = -0.1; homeScene.add(sand);
   const grass = new THREE.Mesh(new THREE.CylinderGeometry(15.2, 15.8, 0.5, 48), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 }));
   grass.position.y = 0.05; homeScene.add(grass);
 
-  // 広大なアスファルト周回道路
   const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
   [
     { w: 19.2, d: 1.2, x: 0, z: 9.0 }, { w: 19.2, d: 1.2, x: 0, z: -9.0 },
@@ -564,25 +651,27 @@ function initHome3D() {
     m.position.set(r.x, 0.31, r.z); homeScene.add(m);
   });
 
-  // 最初から超絶かっこいい最高峰の3D施設を配置（レベル外観変化なし）
   buildUltimateHomeBuildings();
 
-  // 速度統一されたパトロール戦車
   for (let i = 0; i < 2; i++) {
-    const tank = createRealistic3DMesh("陸軍", i === 0 ? "ZR" : "LR", i + 1);
-    tank.scale.set(0.5, 0.5, 0.5);
+    const tank = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.3, 0.65), new THREE.MeshStandardMaterial({ color: i === 0 ? 0xef4444 : 0xf59e0b, metalness: 0.7 }));
+    const tur = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.25, 0.5), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    tur.position.y = 0.25;
+    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    gun.position.set(0.5, 0.25, 0);
+    tank.add(body, tur, gun);
     homeScene.add(tank);
     patrolTanks.push({ mesh: tank, progress: i * 0.5 });
   }
 
-  attachDragScroll(canvas, homePan, 11);
+  attachSmoothDrag(canvas, homePan, 12);
 }
 
 function buildUltimateHomeBuildings() {
   const layer = document.getElementById('home-labels-layer');
   layer.innerHTML = "";
 
-  // 1. 最高司令官邸（白亜＆ゴールドの超大型司令タワー＋回転大型レーダー）
   const hqG = new THREE.Group();
   const hqBase = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.8, 3.4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.35, roughness: 0.25 }));
   hqBase.position.y = 2.2;
@@ -597,7 +686,6 @@ function buildUltimateHomeBuildings() {
   homeScene.add(hqG);
   addBldgLabel(layer, hqG, "hq", "最高司令官邸", "view-hq", -4.2, 6.7, -4.2);
 
-  // 2. 都市（ガラス張りの超高層ビル群）
   const cityG = new THREE.Group();
   const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 4.6, 1.6), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.75, roughness: 0.12 }));
   b1.position.set(-0.7, 2.6, -0.5);
@@ -605,14 +693,11 @@ function buildUltimateHomeBuildings() {
   b2.position.set(0.8, 2.05, 0.6);
   const b3 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x93c5fd, metalness: 0.6, roughness: 0.2 }));
   b3.position.set(0.7, 1.7, -0.8);
-  const b4 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 1.3), new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.7, roughness: 0.15 }));
-  b4.position.set(-0.8, 1.45, 0.9);
-  cityG.add(b1, b2, b3, b4);
+  cityG.add(b1, b2, b3);
   cityG.position.set(4.2, 0, -4.2);
   homeScene.add(cityG);
   addBldgLabel(layer, cityG, "city", "都市", "view-city", 4.2, 5.4, -4.2);
 
-  // 3. 兵器製造工場（オレンジ＆ゴールドの大型格納庫ドーム＋クレーン塔）
   const facG = new THREE.Group();
   const fBody = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.2, 2.8), new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.55, roughness: 0.3 }));
   fBody.position.y = 1.4;
@@ -623,7 +708,6 @@ function buildUltimateHomeBuildings() {
   homeScene.add(facG);
   addBldgLabel(layer, facG, "fac", "兵器製造工場", "view-factory", -4.2, 4.4, 4.2);
 
-  // 4. 兵器図鑑（エメラルドグリーンの大型研究ドーム）
   const dexG = new THREE.Group();
   const dBase = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 2.2, 24), new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.65, roughness: 0.2 }));
   dBase.position.y = 1.4;
@@ -652,7 +736,7 @@ function getPatrolPose(t) {
   if (side === 2) return { x: r - f * (2 * r), z: -r, yaw: Math.PI };
   return { x: -r, z: -r + f * (2 * r), yaw: -Math.PI / 2 };
 }
-// === 5. 広大な上下左右スクロール世界マップ（自国基地＋CPU＆実在プレイヤー基地） ===
+
 let worldScene, worldCam, worldRenderer, worldNodes3D = [];
 let worldPan = { x: 0, z: 0 };
 
@@ -663,22 +747,21 @@ function initWorld3D() {
 
   worldScene = new THREE.Scene();
   worldScene.background = new THREE.Color(0x0369a1);
-  worldScene.fog = new THREE.FogExp2(0x0369a1, 0.009);
+  worldScene.fog = new THREE.FogExp2(0x0369a1, 0.008);
 
   worldCam = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 180);
-  worldCam.position.set(0, 24, 22);
+  worldCam.position.set(18, 22, 18);
 
   worldScene.add(new THREE.AmbientLight(0xffffff, 0.95));
   const dl = new THREE.DirectionalLight(0xffffff, 1.3);
   dl.position.set(15, 28, 18);
   worldScene.add(dl);
 
-  // 広大な世界海洋フィールド
   const ocean = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.25, roughness: 0.25 }));
   ocean.rotation.x = -Math.PI / 2;
   worldScene.add(ocean);
 
-  attachDragScroll(canvas, worldPan, 26);
+  attachSmoothDrag(canvas, worldPan, 28);
 }
 
 function exploreWorld() {
@@ -690,7 +773,6 @@ function exploreWorld() {
 
   const myP = getSortedUnits().slice(0, 3).reduce((s, u) => s + getUnitPower(u), 0);
 
-  // 1. 世界マップのランダムな空き場所に「あなたの自国基地」を1つ配置
   const myG = new THREE.Group();
   const mySand = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
   const myGrass = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.1, 0.5, 24), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
@@ -702,34 +784,33 @@ function exploreWorld() {
 
   const myEl = document.createElement('div');
   myEl.className = 'label-3d my-base-tag';
-  myEl.innerHTML = `【自国基地】${state.playerId}<br>戦力:${myP.toLocaleString()}`;
+  myEl.innerHTML = `【自国】${state.playerName || "司令官"}<br>Lv.${state.playerLevel} / 戦力:${myP.toLocaleString()}`;
   myEl.onclick = () => switchTab('home');
   layer.appendChild(myEl);
   worldNodes3D.push({ mesh: myG, el: myEl, x: state.myWorldPos.x, y: 2.7, z: state.myWorldPos.z });
 
-  // 2. 実在する他の司令官（プレイヤー）の基地を世界マップに全員配置
-  worldCommanders.forEach(cmd => {
+  Object.values(realPlayersMap).forEach(p => {
+    if (!p || p.id === state.playerId || !p.name) return;
     const g = new THREE.Group();
     const sand = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 0.45, 24), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
     const grass = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, 0.5, 24), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
     const fort = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.0, 1.4), new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6 }));
     fort.position.y = 1.1;
     g.add(sand, grass, fort);
-    g.position.set(cmd.x, 0.2, cmd.z);
+    g.position.set(p.x, 0.2, p.z);
     worldScene.add(g);
 
     const el = document.createElement('div');
     el.className = 'label-3d enemy-tag';
-    el.innerHTML = `${cmd.name} (${cmd.id})<br>Lv.${cmd.lv} [${cmd.type}] / 戦力:${cmd.power.toLocaleString()}`;
-    el.onclick = () => startBattle(cmd.name, cmd.lv, cmd.power, false, cmd.type);
+    el.innerHTML = `${p.name} (${p.id})<br>Lv.${p.level} / 戦力:${(p.power || 100).toLocaleString()}`;
+    el.onclick = () => startBattle(p.name, p.level || 1, p.power || 150, false, "陸軍");
     layer.appendChild(el);
-    worldNodes3D.push({ mesh: g, el, x: cmd.x, y: 2.6, z: cmd.z });
+    worldNodes3D.push({ mesh: g, el, x: p.x, y: 2.6, z: p.z });
   });
 
-  // 3. CPUの敵拠点
-  const cpuNames = ["鉄血帝国(CPU)", "紅蓮連邦(CPU)", "第7艦隊(CPU)", "砂漠連合(CPU)"];
+  const cpuNames = ["鉄血帝国", "紅蓮連邦", "第7艦隊", "砂漠連合"];
   const armyTypes = ["陸軍", "海軍", "空軍"];
-  const cpuCoords = [{ x: -6, z: 6 }, { x: 8, z: -16 }, { x: -20, z: -2 }, { x: 20, z: 12 }];
+  const cpuCoords = [{ x: -8, z: 7 }, { x: 9, z: -15 }, { x: -18, z: -4 }, { x: 18, z: 12 }];
   cpuCoords.forEach((c, i) => {
     const name = cpuNames[i % cpuNames.length];
     const mainType = armyTypes[i % 3];
@@ -752,7 +833,6 @@ function exploreWorld() {
     worldNodes3D.push({ mesh: g, el, x: c.x, y: 2.4, z: c.z });
   });
 
-  // 4. 巨大ワールドボス
   if (state.activeBoss) {
     const b = state.activeBoss;
     const bg = new THREE.Group();
@@ -778,9 +858,9 @@ function animate3DLoop() {
       camTargetPos = { x: homePan.x + 18, y: 20, z: homePan.z + 18 };
       camLookAt = { x: homePan.x, y: 0, z: homePan.z };
     }
-    homeCam.position.x += (camTargetPos.x - homeCam.position.x) * 0.14;
-    homeCam.position.y += (camTargetPos.y - homeCam.position.y) * 0.14;
-    homeCam.position.z += (camTargetPos.z - homeCam.position.z) * 0.14;
+    homeCam.position.x += (camTargetPos.x - homeCam.position.x) * 0.25;
+    homeCam.position.y += (camTargetPos.y - homeCam.position.y) * 0.25;
+    homeCam.position.z += (camTargetPos.z - homeCam.position.z) * 0.25;
     homeCam.lookAt(camLookAt.x, camLookAt.y, camLookAt.z);
 
     if (radarDish) radarDish.rotation.y += 0.03;
@@ -789,7 +869,7 @@ function animate3DLoop() {
     patrolTanks.forEach(pt => {
       pt.progress = (pt.progress + UNIFORM_SPEED) % 1;
       const pose = getPatrolPose(pt.progress);
-      pt.mesh.position.set(pose.x, 0.36, pose.z);
+      pt.mesh.position.set(pose.x, 0.45, pose.z);
       let diff = pose.yaw - pt.mesh.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -804,7 +884,7 @@ function animate3DLoop() {
     homeRenderer.render(homeScene, homeCam);
   }
   if (document.getElementById('screen-world').classList.contains('active') && worldRenderer) {
-    worldCam.position.set(worldPan.x, 24, worldPan.z + 22);
+    worldCam.position.set(worldPan.x + 18, 22, worldPan.z + 18);
     worldCam.lookAt(worldPan.x, 0, worldPan.z);
     worldNodes3D.forEach(n => {
       n.mesh.rotation.y += 0.006;
@@ -819,6 +899,10 @@ function animate3DLoop() {
 function getTypeMult(atkType, defType) {
   if ((atkType === "陸軍" && defType === "空軍") || (atkType === "空軍" && defType === "海軍") || (atkType === "海軍" && defType === "陸軍")) return 1.5;
   return 1.0;
+}
+
+function addItem(itemId, qty = 1) {
+  state.inventory[itemId] = (state.inventory[itemId] || 0) + qty;
 }
 
 function fireShellAndHit(isAlly, targetIdx, onImpactCallback) {
@@ -857,9 +941,12 @@ function startBattle(enemyName, lv, power, isBoss, enemyMainType = "陸軍") {
   document.getElementById('battle-log').innerHTML = "<div>[SYSTEM] 戦闘開始</div>";
   openModal('modal-battle');
 
+  const atkB = state.nextAtkMult || 1.0, hpB = state.nextHpMult || 1.0;
+  state.nextAtkMult = 1.0; state.nextHpMult = 1.0;
+
   const allies = getSortedUnits().slice(0, 3).map((u, idx) => {
     const m = UNIT_MASTER.find(x => x.id === u.masterId), p = getUnitPower(u);
-    return { idx, name: m.name, type: m.type, img: getUnit3DImage(m.id, m.type, m.rarity), skill: m.skill, hp: p * 3, maxHp: p * 3, atk: p };
+    return { idx, name: m.name, type: m.type, img: getUnit3DImage(m.id, m.type, m.rarity), skill: m.skill, hp: Math.floor(p * 3 * hpB), maxHp: Math.floor(p * 3 * hpB), atk: Math.floor(p * atkB) };
   });
   const ep = Math.floor(power / 3);
   const eSampleId = enemyMainType === "陸軍" ? 10 : (enemyMainType === "海軍" ? 40 : 70);
@@ -878,9 +965,26 @@ function startBattle(enemyName, lv, power, isBoss, enemyMainType = "陸軍") {
       if (aAlive.length > 0) {
         const rg = isBoss ? 25000 : lv * 450, rm = isBoss ? 12000 : lv * 220;
         if (!state.infiniteRes) { state.gold += rg; state.mat += rm; }
+        addPlayerExp(isBoss ? 150 : 25 + lv * 2);
+
+        let dropText = "";
+        if (isBoss) {
+          addItem("gold_box_ur", 2); addItem("up_lr", 1);
+          dropText = " / ドロップ: UR資金宝箱×2, LR超兵器設計図×1";
+        } else if (lv >= 15) {
+          addItem("gold_box_ur", 1); addItem("up_sr", 1);
+          dropText = " / ドロップ: UR資金宝箱×1, SR精密改造キット×1";
+        } else if (lv >= 5) {
+          addItem("gold_box_sr", 1); addItem("mat_box_sr", 1);
+          dropText = " / ドロップ: SR資金宝箱×1, SR資材コンテナ×1";
+        } else {
+          addItem("gold_box_r", 1);
+          dropText = " / ドロップ: R資金宝箱×1";
+        }
+
         if (isBoss && state.activeBoss && state.activeBoss.hour >= 0) state.bossSchedule.defeatedHours.push(state.activeBoss.hour);
-        saveGame(); updateUI(); exploreWorld();
-        logBattle(`[VICTORY] 勝利！報酬: 資金+${rg.toLocaleString()} / 資材+${rm.toLocaleString()}`);
+        saveGame(); updateUI(); syncWithFirebase(); exploreWorld();
+        logBattle(`[VICTORY] 勝利！資金+${rg.toLocaleString()} / 資材+${rm.toLocaleString()}${dropText}`);
       } else { logBattle(`[DEFEAT] 自軍部隊が壊滅しました。`); }
       return;
     }
@@ -935,19 +1039,35 @@ function renderSprites(allies, enemies, hitA = -1, hitE = -1) {
 }
 
 let isForging = false;
-function startForgeGacha(armyType) {
+function startForgeGacha(armyType, freeTicketRarity = null) {
   if (isForging) return;
   const cg = state.config.gachaGold, cm = state.config.gachaMat;
-  if (!state.infiniteRes && (state.gold < cg || state.mat < cm)) { alert("資金または資材が不足しています。"); return; }
-  if (!state.infiniteRes) { state.gold -= cg; state.mat -= cm; }
-  isForging = true; saveGame(); updateUI();
+  if (!freeTicketRarity) {
+    if (!state.infiniteRes && (state.gold < cg || state.mat < cm)) { alert("資金または資材が不足しています。"); return; }
+    if (!state.infiniteRes) { state.gold -= cg; state.mat -= cm; }
+  }
+  isForging = true;
+  state.forgeCount = (state.forgeCount || 0) + 1;
+  addPlayerExp(15);
+
+  let bonusMsg = "";
+  if (state.forgeCount % 10 === 0) {
+    addItem("gold_box_sr", 1);
+    bonusMsg = "【10回製造ボーナス】SR 資金宝箱×1 獲得！";
+  }
+  saveGame(); updateUI();
 
   const c = state.config, total = c.zr + c.lr + c.ur + c.sr + c.r, r = Math.random() * total;
   let rar = "R";
-  if (r < c.zr) rar = "ZR";
-  else if (r < c.zr + c.lr) rar = "LR";
-  else if (r < c.zr + c.lr + c.ur) rar = "UR";
-  else if (r < c.zr + c.lr + c.ur + c.sr) rar = "SR";
+  if (freeTicketRarity === "LR") rar = Math.random() < 0.15 ? "ZR" : "LR";
+  else if (freeTicketRarity === "UR") rar = Math.random() < 0.25 ? "LR" : "UR";
+  else if (freeTicketRarity === "SR") rar = Math.random() < 0.3 ? "UR" : "SR";
+  else {
+    if (r < c.zr) rar = "ZR";
+    else if (r < c.zr + c.lr) rar = "LR";
+    else if (r < c.zr + c.lr + c.ur) rar = "UR";
+    else if (r < c.zr + c.lr + c.ur + c.sr) rar = "SR";
+  }
 
   const pool = UNIT_MASTER.filter(u => u.rarity === rar && u.type === armyType);
   const picked = pool[Math.floor(Math.random() * pool.length)];
@@ -956,17 +1076,155 @@ function startForgeGacha(armyType) {
   const stage = document.getElementById('forge-stage');
   stage.innerHTML = `<svg width="130" height="90" viewBox="0 0 140 100"><rect x="35" y="65" width="70" height="18" rx="4" fill="#475569"/><circle cx="58" cy="56" r="9" fill="#fbbf24"/><rect x="72" y="48" width="16" height="16" fill="#34d399"/><g class="hammer-anim"><rect x="85" y="15" width="8" height="45" fill="#b45309"/><rect x="73" y="8" width="32" height="16" rx="3" fill="#94a3b8" stroke="#fff" stroke-width="1.5"/></g></svg><div style="font-size:0.75rem; color:#fbbf24; font-weight:bold;">資材を鍛造中...カン！カン！</div>`;
 
-  setTimeout(() => { stage.innerHTML = `<img class="sil-img" src="${imgUrl}"><div style="font-size:0.75rem; color:#38bdf8;">シルエット解析中...</div>`; }, 1050);
+  setTimeout(() => { stage.innerHTML = `<img class="sil-img" src="${imgUrl}"><div style="font-size:0.75rem; color:#38bdf8;">機体シルエット解析中...</div>`; }, 950);
   setTimeout(() => {
     state.ownedUnits.push({ uid: state.nextUid++, masterId: picked.id, level: 1 });
     if (!state.unlockedIds.includes(picked.id)) state.unlockedIds.push(picked.id);
-    saveGame(); updateUI();
+    saveGame(); updateUI(); syncWithFirebase();
     const sk = picked.skill ? `<div style="font-size:0.68rem; color:#c084fc;">固有スキル: ${picked.skill.name}</div>` : "";
-    stage.innerHTML = `<div style="text-align:center;"><img class="cutin-img" src="${imgUrl}"><div><span class="badge ${picked.rarity}">${picked.rarity}</span> <strong>${picked.name}</strong></div>${sk}</div>`;
+    const bn = bonusMsg ? `<div style="font-size:0.68rem; color:#34d399; font-weight:bold;">${bonusMsg}</div>` : "";
+    stage.innerHTML = `<div style="text-align:center;"><img class="cutin-img" src="${imgUrl}"><div><span class="badge ${picked.rarity}">${picked.rarity}</span> <strong>${picked.name}</strong></div>${sk}${bn}</div>`;
     isForging = false;
-  }, 2050);
+  }, 1900);
 }
 
+function renderBag() {
+  const box = document.getElementById('bag-list-container');
+  const owned = ITEM_MASTER.filter(it => (state.inventory[it.id] || 0) > 0);
+  if (owned.length === 0) {
+    box.innerHTML = `<div class="interior-box" style="text-align:center; color:#94a3b8; font-size:0.8rem;">持ち物は空です。戦闘や10回製造報酬でアイテムを獲得できます！</div>`;
+    return;
+  }
+  box.innerHTML = owned.map(it => `
+    <div class="inv-card">
+      <div class="inv-info">
+        <div class="inv-title"><span class="badge ${it.rarity}">${it.rarity}</span> ${it.name} <span style="color:#fbbf24;">×${state.inventory[it.id]}</span></div>
+        <div class="inv-desc">${it.desc}</div>
+      </div>
+      <button class="inv-use-btn" data-use="${it.id}">使う</button>
+    </div>
+  `).join('');
+  box.querySelectorAll('[data-use]').forEach(btn => {
+    btn.onclick = () => useItem(btn.dataset.use);
+  });
+}
+
+function getTaxPerSec() {
+  const mult = (Date.now() < (state.taxBoostUntil || 0)) ? 2 : 1;
+  return Math.floor(state.pop * 0.1) * mult;
+}
+
+function useItem(id) {
+  if ((state.inventory[id] || 0) <= 0) return;
+  const tax = Math.max(10, getTaxPerSec());
+  state.inventory[id]--;
+
+  if (id === "gold_box_r") { const g = tax * 15; state.gold += g; alert(`資金 +${g.toLocaleString()}（15秒分の税収）を獲得！`); }
+  else if (id === "gold_box_sr") { const g = tax * 30; state.gold += g; alert(`資金 +${g.toLocaleString()}（30秒分の税収）を獲得！`); }
+  else if (id === "gold_box_ur") { const g = tax * 120; state.gold += g; alert(`資金 +${g.toLocaleString()}（120秒分の税収）を獲得！`); }
+  else if (id === "mat_box_r") { state.mat += 300; alert("資材 +300 を獲得！"); }
+  else if (id === "mat_box_sr") { state.mat += 1500; alert("資材 +1,500 を獲得！"); }
+  else if (id === "stockpile_ur") { state.gold += 10000; state.mat += 5000; alert("資金 +10,000 / 資材 +5,000 を獲得！"); }
+  else if (id === "pop_r") { state.pop += 25; alert("国民 +25人 増加！"); }
+  else if (id === "pop_sr") { state.pop += 150; alert("国民 +150人 増加！"); }
+  else if (id === "tax_boost_ur") { state.taxBoostUntil = Date.now() + 180000; alert("3分間、毎秒の税収が2倍になりました！"); }
+  else if (id.startsWith("up_")) {
+    const addLv = id === "up_r" ? 1 : (id === "up_sr" ? 3 : (id === "up_ur" ? 10 : 20));
+    const topU = getSortedUnits()[0];
+    topU.level += addLv;
+    const m = UNIT_MASTER.find(x => x.id === topU.masterId);
+    alert(`${m.name} が Lv.${topU.level}（+${addLv}）に強化されました！`);
+  } else if (id.startsWith("tkt_")) {
+    const rar = id === "tkt_r" ? "FREE" : (id === "tkt_sr" ? "SR" : (id === "tkt_ur" ? "UR" : "LR"));
+    const armies = ["陸軍", "海軍", "空軍"];
+    const pickA = armies[Math.floor(Math.random() * 3)];
+    exitLocation();
+    document.getElementById('view-factory').classList.add('active');
+    startForgeGacha(pickA, rar);
+  } else if (id === "atk_buff_sr") { state.nextAtkMult = 1.3; alert("次の戦闘で自軍攻撃力が1.3倍になります！"); }
+  else if (id === "hp_buff_ur") { state.nextHpMult = 1.5; alert("次の戦闘で自軍最大HPが1.5倍になります！"); }
+  else if (id === "warp_lr") {
+    state.myWorldPos = { x: Math.floor((Math.random() - 0.5) * 32), z: Math.floor((Math.random() - 0.5) * 32) };
+    syncWithFirebase();
+    alert(`自国基地が新座標 (${state.myWorldPos.x}, ${state.myWorldPos.z}) へ転移しました！`);
+  }
+
+  saveGame(); updateUI(); renderBag();
+}
+
+function getAvailableMails() {
+  return Object.entries(globalMails || {}).map(([key, m]) => ({ key, ...m })).filter(m => {
+    if (state.claimedMailIds.includes(m.key)) return false;
+    return !m.targetId || m.targetId === state.playerId;
+  });
+}
+
+function updateMailBadge() {
+  const list = getAvailableMails();
+  const b = document.getElementById('ui-mail-badge');
+  if (list.length > 0) { b.style.display = "inline-block"; b.textContent = list.length; }
+  else { b.style.display = "none"; }
+}
+
+function renderMails() {
+  const box = document.getElementById('mail-list-container');
+  const list = getAvailableMails();
+  if (list.length === 0) {
+    box.innerHTML = `<div class="interior-box" style="text-align:center; color:#94a3b8; font-size:0.8rem;">新着メールはありません。</div>`;
+    return;
+  }
+  box.innerHTML = list.map(m => {
+    const itemObj = m.itemId ? ITEM_MASTER.find(x => x.id === m.itemId) : null;
+    const giftStr = [
+      m.gold ? `資金+${Number(m.gold).toLocaleString()}` : "",
+      m.mat ? `資材+${Number(m.mat).toLocaleString()}` : "",
+      itemObj ? `${itemObj.name}×${m.itemQty || 1}` : ""
+    ].filter(Boolean).join(" / ");
+    return `
+      <div class="interior-box">
+        <div style="font-weight:bold; color:#fbbf24; font-size:0.85rem; margin-bottom:4px;">${m.title || "運営からの連絡"}</div>
+        <div style="font-size:0.76rem; color:#e2e8f0; margin-bottom:6px;">${m.body || ""}</div>
+        <div style="font-size:0.72rem; color:#34d399; margin-bottom:8px;">添付: ${giftStr || "なし"}</div>
+        <button class="action-btn btn-success" style="margin-bottom:0;" data-claim="${m.key}">受け取る</button>
+      </div>
+    `;
+  }).join('');
+  box.querySelectorAll('[data-claim]').forEach(btn => {
+    btn.onclick = () => {
+      const m = globalMails[btn.dataset.claim];
+      if (!m) return;
+      if (m.gold) state.gold += Number(m.gold);
+      if (m.mat) state.mat += Number(m.mat);
+      if (m.itemId) addItem(m.itemId, Number(m.itemQty || 1));
+      state.claimedMailIds.push(btn.dataset.claim);
+      saveGame(); updateUI(); updateMailBadge(); renderMails();
+      alert("プレゼントを受け取りました！");
+    };
+  });
+}
+
+function renderRanking() {
+  const box = document.getElementById('rank-list-container');
+  const list = Object.values(realPlayersMap).filter(p => p && p.name && p.id);
+  list.sort((a, b) => (b.power || 0) - (a.power || 0) || (b.level || 1) - (a.level || 1));
+
+  if (list.length === 0) {
+    box.innerHTML = `<div class="interior-box" style="text-align:center; color:#94a3b8;">同期中のプレイヤーデータを読み込み中...</div>`;
+    return;
+  }
+  box.innerHTML = list.map((p, idx) => {
+    const isMe = p.id === state.playerId;
+    return `
+      <div class="rank-row ${isMe ? 'rank-me' : ''}">
+        <div class="rank-num">${idx + 1}位</div>
+        <div style="flex:1;">
+          <div style="font-weight:bold; font-size:0.86rem; color:#fff;">${p.name} <span style="font-size:0.72rem; color:#fbbf24;">Lv.${p.level || 1}</span></div>
+          <div style="font-size:0.68rem; color:#94a3b8;">ID: ${p.id} / 戦力: ${(p.power || 0).toLocaleString()}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
 function renderDex(armyType, btn) {
   if (btn) { document.querySelectorAll('.dex-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
   const list = UNIT_MASTER.filter(u => u.type === armyType);
@@ -1014,13 +1272,21 @@ function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 function updateUI() {
-  const inc = Math.floor(state.pop * 0.1), c = state.config;
+  const inc = getTaxPerSec(), c = state.config;
+  document.getElementById('ui-plv').textContent = state.playerLevel;
+  document.getElementById('ui-hq-plv').textContent = state.playerLevel;
+  document.getElementById('ui-pexp').textContent = `${state.playerExp}/${state.playerLevel * 100}`;
+  document.getElementById('ui-pname').textContent = state.playerName || "未設定";
+  document.getElementById('ui-cmd-id').textContent = state.playerId;
+
   document.getElementById('ui-gold').textContent = state.infiniteRes ? "∞" : state.gold.toLocaleString();
   document.getElementById('ui-mat').textContent = state.infiniteRes ? "∞" : state.mat.toLocaleString();
   document.getElementById('ui-pop').textContent = state.pop.toLocaleString();
   document.getElementById('modal-pop').textContent = state.pop.toLocaleString();
   document.getElementById('modal-income').textContent = inc.toLocaleString();
+  document.getElementById('tax-boost-tag').textContent = (Date.now() < (state.taxBoostUntil || 0)) ? " (2倍ブースト中!)" : "";
   document.getElementById('btn-upgrade-city').textContent = `都市を拡張 (+50人 / 費用: 資金${c.cityGold})`;
+  document.getElementById('ui-forge-count').textContent = state.forgeCount || 0;
   document.getElementById('factory-rate-text').innerHTML = `確率: <span class="badge ZR">ZR ${c.zr}%</span> <span class="badge LR">LR ${c.lr}%</span> <span class="badge UR">UR ${c.ur}%</span> <span class="badge SR">SR ${c.sr}%</span> <span class="badge R">R ${c.r}%</span> (費用: 資金${c.gachaGold} / 資材${c.gachaMat})`;
 
   const cityLbl = document.getElementById('lbl-city');
@@ -1045,7 +1311,7 @@ function openUnitModal(uid) {
   const u = state.ownedUnits.find(x => x.uid === uid), m = UNIT_MASTER.find(x => x.id === u.masterId);
   const p = getUnitPower(u), cg = u.level * 100, cm = u.level * 50;
   const sk = m.skill ? `<div style="color:#c084fc; font-size:0.76rem; margin:4px 0;">固有スキル: ${m.skill.name} (${m.skill.desc})</div>` : "";
-  document.getElementById('unit-detail-body').innerHTML = `<img src="${getUnit3DImage(m.id, m.type, m.rarity)}" style="width:160px;height:105px;object-fit:contain;"><div><span class="badge ${m.rarity}">${m.rarity}</span> <strong>${m.name}</strong></div>${sk}<p style="font-size:0.8rem; color:#94a3b8; margin:6px 0;">兵種: ${m.type} / Lv.${u.level} / 戦力: ${p.toLocaleString()}</p><button class="action-btn btn-success" id="btn-do-up">強化 (資金${cg} / 資材${cm})</button>`;
+  document.getElementById('unit-detail-body').innerHTML = `<img src="${getUnit3DImage(m.id, m.type, m.rarity)}" style="width:180px;height:110px;object-fit:cover;border-radius:6px;margin-bottom:6px;"><div><span class="badge ${m.rarity}">${m.rarity}</span> <strong>${m.name}</strong></div>${sk}<p style="font-size:0.8rem; color:#94a3b8; margin:6px 0;">兵種: ${m.type} / Lv.${u.level} / 戦力: ${p.toLocaleString()}</p><button class="action-btn btn-success" id="btn-do-up">強化 (資金${cg} / 資材${cm})</button>`;
   document.getElementById('btn-do-up').onclick = () => {
     if (!state.infiniteRes && (state.gold < cg || state.mat < cm)) { alert("資源不足です。"); return; }
     if (!state.infiniteRes) { state.gold -= cg; state.mat -= cm; }
@@ -1060,38 +1326,56 @@ function switchTab(tab) {
   document.getElementById('nav-world').classList.toggle('active', tab === 'world');
   document.getElementById('screen-' + tab).classList.add('active');
   if (tab === 'home') exitLocation();
-  if (tab === 'world') { exitLocation(); exploreWorld(); }
+  if (tab === 'world') { exitLocation(); syncWithFirebase().then(exploreWorld); }
 }
 
 function init() {
   loadGame();
+
+  if (!state.playerName) {
+    openModal('modal-register');
+  }
+  document.getElementById('btn-register-name').onclick = () => {
+    const val = document.getElementById('input-player-name').value.trim();
+    if (!val || val.length > 12) { alert("1〜12文字以内で司令官名を入力してください。"); return; }
+    state.playerName = val;
+    saveGame(); updateUI(); syncWithFirebase();
+    closeModal('modal-register');
+  };
+
   const sel = document.getElementById('admin-unit-select');
   UNIT_MASTER.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `[${u.rarity}] ${u.name} (${u.type})`; sel.appendChild(o); });
+
+  const gSel = document.getElementById('gift-item-select');
+  const noneOpt = document.createElement('option'); noneOpt.value = ""; noneOpt.textContent = "アイテムなし"; gSel.appendChild(noneOpt);
+  ITEM_MASTER.forEach(it => { const o = document.createElement('option'); o.value = it.id; o.textContent = it.name; gSel.appendChild(o); });
+
   if (state.adminUnlocked) document.getElementById('admin-panel').style.display = 'block';
 
   document.getElementById('nav-home').onclick = () => switchTab('home');
   document.getElementById('nav-world').onclick = () => switchTab('world');
-  document.getElementById('btn-open-shop').onclick = () => {
-    switchTab('home');
-    document.getElementById('view-shop').classList.add('active');
-  };
+  document.getElementById('btn-open-shop').onclick = () => { switchTab('home'); document.getElementById('view-shop').classList.add('active'); };
   document.getElementById('btn-open-alliance').onclick = () => alert("近日公開！お楽しみに！");
+  document.getElementById('btn-open-bag').onclick = () => { switchTab('home'); document.getElementById('view-bag').classList.add('active'); renderBag(); };
+  document.getElementById('btn-open-mail').onclick = () => { switchTab('home'); document.getElementById('view-mail').classList.add('active'); syncWithFirebase().then(renderMails); };
+  document.getElementById('btn-open-rank').onclick = () => { switchTab('home'); document.getElementById('view-rank').classList.add('active'); syncWithFirebase().then(renderRanking); };
 
   document.querySelectorAll('[data-back]').forEach(b => b.onclick = exitLocation);
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
   document.querySelectorAll('[data-gacha]').forEach(b => b.onclick = () => startForgeGacha(b.dataset.gacha));
   document.querySelectorAll('[data-dex]').forEach(b => b.onclick = () => renderDex(b.dataset.dex, b));
 
-  document.getElementById('btn-scan-world').onclick = exploreWorld;
-  document.getElementById('btn-pack-1').onclick = () => { if (!state.infiniteRes) { state.gold += 5000; state.mat += 2500; } saveGame(); updateUI(); alert("補給完了"); };
-  document.getElementById('btn-pack-2').onclick = () => { if (!state.infiniteRes) { state.gold += 50000; state.mat += 25000; } saveGame(); updateUI(); alert("補給完了"); };
-  document.getElementById('btn-pack-3').onclick = () => { if (!state.infiniteRes) { state.gold += 500000; state.mat += 250000; } saveGame(); updateUI(); alert("補給完了"); };
+  document.getElementById('btn-scan-world').onclick = () => syncWithFirebase().then(exploreWorld);
+  document.getElementById('btn-pack-1').onclick = () => { if (!state.infiniteRes) { state.gold += 5000; state.mat += 2500; } addItem("gold_box_sr", 2); saveGame(); updateUI(); alert("補給完了！"); };
+  document.getElementById('btn-pack-2').onclick = () => { if (!state.infiniteRes) { state.gold += 50000; state.mat += 25000; } addItem("gold_box_ur", 2); saveGame(); updateUI(); alert("補給完了！"); };
+  document.getElementById('btn-pack-3').onclick = () => { if (!state.infiniteRes) { state.gold += 500000; state.mat += 250000; } addItem("tkt_lr", 1); saveGame(); updateUI(); alert("補給完了！"); };
 
   document.getElementById('btn-upgrade-city').onclick = () => {
     const cost = state.config.cityGold;
     if (!state.infiniteRes && state.gold < cost) { alert("資金不足です。"); return; }
     if (!state.infiniteRes) state.gold -= cost;
-    state.pop += 50; saveGame(); updateUI();
+    state.pop += 50; addPlayerExp(20);
+    saveGame(); updateUI(); syncWithFirebase();
   };
 
   document.getElementById('btn-auth-admin').onclick = () => {
@@ -1106,14 +1390,39 @@ function init() {
     } else { alert("コード無効"); }
   };
 
-  document.getElementById('btn-adm-inf').onclick = () => { state.infiniteRes = true; saveGame(); updateUI(); alert("資源無限化"); };
+  document.getElementById('btn-adm-inf').onclick = () => { state.infiniteRes = true; saveGame(); updateUI(); alert("資源無限化（自分のみ）"); };
   document.getElementById('btn-adm-pop').onclick = () => { state.pop += 10000; saveGame(); updateUI(); };
+  document.getElementById('btn-adm-items').onclick = () => { ITEM_MASTER.forEach(it => addItem(it.id, 5)); saveGame(); alert("全20種アイテムを各5個支給しました！"); };
   document.getElementById('btn-adm-boss').onclick = () => {
     state.activeBoss = { hour: -1, name: "超巨大海上要塞・オメガ(強襲)", lv: 50, power: 15000 };
     document.getElementById('boss-status-bar').textContent = "【管理者指令】巨大ワールドボス強制出現！";
     switchTab('world');
   };
-  document.getElementById('btn-adm-cfg').onclick = () => {
+
+  document.getElementById('btn-plv-up1').onclick = () => { state.playerLevel++; saveGame(); updateUI(); syncWithFirebase(); };
+  document.getElementById('btn-plv-up10').onclick = () => { state.playerLevel += 10; saveGame(); updateUI(); syncWithFirebase(); };
+  document.getElementById('btn-plv-down1').onclick = () => { state.playerLevel = Math.max(1, state.playerLevel - 1); saveGame(); updateUI(); syncWithFirebase(); };
+
+  document.getElementById('btn-send-gift').onclick = async () => {
+    const targetId = document.getElementById('gift-target-id').value.trim();
+    const title = document.getElementById('gift-title').value.trim() || "運営からのプレゼント";
+    const body = document.getElementById('gift-body').value.trim() || "いつもプレイありがとうございます！";
+    const gold = Number(document.getElementById('gift-gold').value) || 0;
+    const mat = Number(document.getElementById('gift-mat').value) || 0;
+    const itemId = document.getElementById('gift-item-select').value;
+    const itemQty = Number(document.getElementById('gift-item-qty').value) || 1;
+
+    const mailId = "MAIL-" + Date.now();
+    await fetch(`${FIREBASE_DB}/mails/${mailId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetId, title, body, gold, mat, itemId, itemQty, createdAt: Date.now() })
+    });
+    await syncWithFirebase();
+    alert(targetId ? `ID: ${targetId} 宛てにプレゼントメールを送信しました！` : "全プレイヤーに一斉プレゼントメールを送信しました！");
+  };
+
+  document.getElementById('btn-adm-cfg').onclick = async () => {
     const c = state.config;
     c.zr = Math.max(0, Number(document.getElementById('cfg-zr').value));
     c.lr = Math.max(0, Number(document.getElementById('cfg-lr').value));
@@ -1123,22 +1432,29 @@ function init() {
     c.gachaGold = Math.max(0, Number(document.getElementById('cfg-gacha-gold').value));
     c.gachaMat = Math.max(0, Number(document.getElementById('cfg-gacha-mat').value));
     c.cityGold = Math.max(0, Number(document.getElementById('cfg-city-gold').value));
-    localStorage.setItem(GLOBAL_CFG_KEY, JSON.stringify(c));
-    saveGame(); updateUI(); alert("確率・値段設定を全プレイヤーに反映しました！");
+
+    await fetch(`${FIREBASE_DB}/config.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(c)
+    });
+    saveGame(); updateUI(); alert("確率・値段設定をFirebaseに保存し、全プレイヤーに反映しました！");
   };
+
   document.getElementById('btn-adm-spawn').onclick = () => {
     const id = parseInt(document.getElementById('admin-unit-select').value);
     state.ownedUnits.push({ uid: state.nextUid++, masterId: id, level: 100 });
     if (!state.unlockedIds.includes(id)) state.unlockedIds.push(id);
-    saveGame(); updateUI(); alert("Lv.100の3D兵器を配備しました。");
+    saveGame(); updateUI(); syncWithFirebase(); alert("Lv.100の兵器を配備しました。");
   };
   document.getElementById('btn-reset-save').onclick = resetSaveData;
 
-  initHome3D(); checkWorldBossSchedule(); updateUI(); animate3DLoop();
+  initHome3D(); checkWorldBossSchedule(); updateUI(); animate3DLoop(); syncWithFirebase();
   setInterval(() => {
-    if (!state.infiniteRes) { state.gold += Math.floor(state.pop * 0.1); saveGame(); }
+    if (!state.infiniteRes) { state.gold += getTaxPerSec(); saveGame(); }
     checkWorldBossSchedule(); updateUI();
   }, 1000);
+  setInterval(syncWithFirebase, 15000);
 }
 init();
 </script>
