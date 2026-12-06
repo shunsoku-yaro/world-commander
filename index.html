@@ -885,12 +885,10 @@ function animate3DLoop() {
       pt.mesh.rotation.y += diff * 0.14;
     });
     const w = homeRenderer.domElement.clientWidth, h = homeRenderer.domElement.clientHeight;
-    homeBldgMeshes.forEach(b => {
-            const v = new THREE.Vector3(n.x, n.y, n.z).project(worldCam);
-      const sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h;
-      n.el.style.display = (v.z > 1 || sx < -80 || sx > w + 80 || sy < -80 || sy > h + 80) ? 'none' : 'block';
-      n.el.style.left = sx + 'px';
-      n.el.style.top = sy + 'px';
+        homeBldgMeshes.forEach(b => {
+      const v = new THREE.Vector3(b.x, b.y, b.z).project(homeCam);
+      b.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      b.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
     });
     homeRenderer.render(homeScene, homeCam);
   }
