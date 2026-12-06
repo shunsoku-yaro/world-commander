@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WORLD COMMANDER 3D</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  :root {
+    --bg: #030712; --panel: rgba(11, 19, 34, 0.96); --border: #1e3a5f;
+    --accent: #38bdf8; --gold: #fbbf24; --mat: #34d399; --pop: #f472b6;
+    --r-color: #94a3b8; --sr-color: #3b82f6; --ur-color: #c084fc; --lr-color: #f59e0b; --zr-color: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; user-select: none; }
+  body { background: var(--bg); color: #f1f5f9; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  header { position: fixed; top: 0; width: 100%; z-index: 40; background: linear-gradient(180deg, #020617 0%, rgba(10,18,32,0.92) 100%); padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); font-size: 0.74rem; }
+  .res-group { display: flex; gap: 5px; }
+  .res-pill { background: #0f172a; padding: 3px 7px; border-radius: 5px; border: 1px solid #334155; display: flex; align-items: center; gap: 4px; font-weight: bold; }
+  .res-dot { width: 7px; height: 7px; transform: rotate(45deg); }
+  main { flex: 1; position: relative; overflow: hidden; margin-top: 38px; margin-bottom: 58px; }
+  .screen { display: none; width: 100%; height: 100%; position: relative; }
+  .screen.active { display: block; }
+  canvas.view-3d { width: 100%; height: 100%; display: block; }
+  .label-3d { position: absolute; transform: translate(-50%, -100%); background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(2,6,23,0.98) 100%); border: 1.5px solid #38bdf8; color: #f8fafc; padding: 3px 7px; border-radius: 4px; font-size: 0.66rem; font-weight: bold; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.85); z-index: 15; text-align: center; pointer-events: auto; }
+  .label-3d:active { transform: translate(-50%, -100%) scale(0.92); border-color: #fbbf24; }
+  .label-3d.enemy-tag { border-color: #ef4444; }
+  .label-3d.boss-tag { border-color: #fbbf24; background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%); animation: pulseTag 1.5s infinite; }
+  @keyframes pulseTag { 0%, 100% { box-shadow: 0 0 8px #ef4444; } 50% { box-shadow: 0 0 18px #fbbf24; } }
+  .quick-deck { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 400px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; background: rgba(2,6,23,0.88); padding: 5px; border-radius: 8px; border: 1px solid #334155; z-index: 25; }
+  .deck-slot { background: #0f172a; border: 1.5px solid #475569; border-radius: 5px; padding: 2px; text-align: center; cursor: pointer; }
+  .deck-slot img { width: 100%; height: 28px; object-fit: contain; display: block; }
+  .deck-lv { font-size: 0.55rem; color: #fbbf24; font-weight: bold; }
+  .advisor-box { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 94%; max-width: 400px; background: rgba(10,18,32,0.95); border: 1px solid #38bdf8; border-left: 4px solid #38bdf8; border-radius: 6px; padding: 6px 10px; z-index: 25; font-size: 0.72rem; line-height: 1.3; color: #cbd5e1; }
+  .boss-banner { position: absolute; top: 0; width: 100%; z-index: 20; background: linear-gradient(90deg, rgba(69,10,10,0.92) 0%, rgba(153,27,27,0.96) 50%, rgba(69,10,10,0.92) 100%); border-bottom: 1px solid #ef4444; padding: 5px 8px; text-align: center; font-size: 0.72rem; font-weight: bold; }
+  .scan-btn-wrap { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 20; width: 220px; }
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2,6,23,0.88); z-index: 50; align-items: center; justify-content: center; padding: 12px; }
+  .modal-overlay.open { display: flex; }
+  .modal-card { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); border: 1px solid #38bdf8; border-radius: 8px; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto; padding: 14px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 10px; font-size: 0.9rem; }
+  .close-btn { background: #dc2626; color: white; border: none; border-radius: 4px; padding: 4px 10px; font-weight: bold; cursor: pointer; }
+  .forge-stage { background: #020617; border: 2px solid #475569; border-radius: 8px; height: 185px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 8px 0; }
+  .hammer-anim { animation: hammerHit 0.32s infinite alternate; transform-origin: bottom right; }
+  @keyframes hammerHit { 0% { transform: rotate(-35deg); } 100% { transform: rotate(15deg); } }
+  .sil-img { filter: brightness(0) invert(0.18) drop-shadow(0 0 10px #38bdf8); width: 145px; height: 100px; object-fit: contain; }
+  .cutin-img { width: 155px; height: 105px; object-fit: contain; animation: cutinFlash 0.55s ease-out; }
+  @keyframes cutinFlash { 0% { transform: scale(2); opacity: 0; filter: brightness(3); } 100% { transform: scale(1); opacity: 1; filter: brightness(1); } }
+  .dex-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+  .dex-tab { flex: 1; padding: 6px; background: #0f172a; border: 1px solid #334155; color: #94a3b8; font-size: 0.75rem; font-weight: bold; border-radius: 4px; cursor: pointer; }
+  .dex-tab.active { background: #1d4ed8; color: #fff; border-color: #60a5fa; }
+  .dex-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dex-item { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 5px; text-align: center; font-size: 0.66rem; cursor: pointer; }
+  .dex-item img { width: 70px; height: 48px; object-fit: contain; display: block; margin: 0 auto; }
+  .dex-item.locked img { filter: brightness(0) invert(0.2); opacity: 0.5; }
+  button.action-btn { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: white; border: 1px solid #60a5fa; padding: 9px; border-radius: 6px; font-weight: bold; width: 100%; cursor: pointer; margin-bottom: 7px; font-size: 0.82rem; }
+  .btn-gold { background: linear-gradient(180deg, #d97706 0%, #b45309 100%) !important; border-color: #fbbf24 !important; }
+  .btn-danger { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%) !important; border-color: #f87171 !important; }
+  .btn-success { background: linear-gradient(180deg, #059669 0%, #047857 100%) !important; border-color: #34d399 !important; }
+  .badge { padding: 2px 5px; border-radius: 3px; font-size: 0.64rem; font-weight: bold; color: #fff; }
+  .R { background: var(--r-color); } .SR { background: var(--sr-color); } .UR { background: var(--ur-color); } .LR { background: var(--lr-color); color: #000; }
+  .ZR { background: linear-gradient(45deg, #ef4444, #f59e0b, #10b981, #3b82f6); }
+  input, select { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #475569; background: #020617; color: white; margin-bottom: 7px; font-size: 0.82rem; }
+  .admin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 0.75rem; }
+  .admin-row input { width: 85px; margin-bottom: 0; padding: 5px; text-align: right; }
+  .battle-field { background: radial-gradient(circle at 50% 50%, #1e293b 0%, #090d16 100%); border: 1px solid #475569; border-radius: 6px; height: 230px; position: relative; overflow: hidden; display: flex; justify-content: space-between; padding: 8px; margin-bottom: 8px; }
+  .army-side { display: flex; flex-direction: column; justify-content: space-around; width: 43%; z-index: 2; }
+  .unit-sprite { background: rgba(15,23,42,0.92); border: 1px solid #475569; padding: 4px; border-radius: 5px; text-align: center; font-size: 0.64rem; transition: transform 0.12s; }
+  .unit-sprite img { width: 56px; height: 36px; object-fit: contain; display: block; margin: 0 auto; }
+  .unit-sprite.hit-shake { animation: hitShake 0.25s; border-color: #ef4444; background: rgba(127,29,29,0.7); }
+  @keyframes hitShake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+  .hp-bar { width: 100%; height: 4px; background: #334155; margin-top: 2px; }
+  .hp-fill { height: 100%; background: #10b981; transition: width 0.15s; }
+  .shell-proj { position: absolute; width: 22px; height: 6px; border-radius: 3px; z-index: 12; pointer-events: none; box-shadow: 0 0 12px #fbbf24, 0 0 24px #ef4444; }
+  .explosion-fx { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, #fbbf24 40%, #ef4444 75%, transparent 100%); transform: translate(-50%, -50%); z-index: 14; animation: boom 0.35s forwards; pointer-events: none; }
+  @keyframes boom { 0%{transform:translate(-50%,-50%) scale(0.3);opacity:1;} 100%{transform:translate(-50%,-50%) scale(1.6);opacity:0;} }
+  .dmg-popup { position: absolute; font-weight: bold; font-size: 0.88rem; color: #fef08a; text-shadow: 0 2px 4px #000; z-index: 15; animation: floatUp 0.75s forwards; pointer-events: none; }
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-25px); } }
+  .battle-log { background: #020617; color: #38bdf8; font-family: monospace; font-size: 0.7rem; height: 85px; overflow-y: auto; padding: 6px; border-radius: 4px; }
+  nav { position: fixed; bottom: 0; width: 100%; height: 58px; background: #020617; display: flex; border-top: 1px solid #334155; z-index: 40; }
+  nav button { flex: 1; background: transparent; border: none; color: #64748b; font-size: 0.76rem; font-weight: bold; cursor: pointer; }
+  nav button.active { color: #38bdf8; background: #0f172a; border-top: 3px solid #38bdf8; }
+</style>
+</head>
+<body>
+<header>
+  <div class="res-group">
+    <div class="res-pill" style="color:var(--gold);"><span class="res-dot" style="background:var(--gold);"></span><span id="ui-gold">1,000</span></div>
+    <div class="res-pill" style="color:var(--mat);"><span class="res-dot" style="background:var(--mat);"></span><span id="ui-mat">500</span></div>
+    <div class="res-pill" style="color:var(--pop);"><span class="res-dot" style="background:var(--pop);"></span><span id="ui-pop">100</span></div>
+  </div>
+  <div class="res-pill" style="color:var(--accent);">戦力 <span id="ui-power">0</span></div>
+</header>
+
+<main>
+  <div id="screen-home" class="screen active">
+    <canvas id="home-3d-canvas" class="view-3d"></canvas>
+    <div id="home-labels-layer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
+    <div class="quick-deck" id="island-unit-grid"></div>
+    <div class="advisor-box" id="advisor-msg">3D戦術マップ稼働中。建物の看板をタップして施設にアクセスしてください。</div>
+  </div>
+
+  <div id="screen-world" class="screen">
+    <div class="boss-banner" id="boss-status-bar">巨大ワールドボス 出現監視中...</div>
+    <div class="scan-btn-wrap"><button class="action-btn btn-success" id="btn-scan-world">3D海域スキャン（敵島探索）</button></div>
+    <canvas id="world-3d-canvas" class="view-3d"></canvas>
+    <div id="world-labels-layer" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
+    <div class="advisor-box">3D海域上の敵要塞島・ワールドボスの看板をタップすると侵攻作戦を開始します。</div>
+  </div>
+
+  <div id="screen-shop" class="screen" style="padding:15px; overflow-y:auto;">
+    <div style="background:var(--panel); border-radius:8px; padding:15px; border:1px solid var(--border);">
+      <h2 style="margin-bottom:12px; font-size:1rem; color:#38bdf8;">軍事補給物資ストア</h2>
+      <button class="action-btn btn-gold" id="btn-pack-1">初級司令官パック (資金+5,000 / 資材+2,500) - ¥160</button>
+      <button class="action-btn btn-gold" id="btn-pack-2">大国建設バンドル (資金+50,000 / 資材+25,000) - ¥1,500</button>
+      <button class="action-btn btn-gold" id="btn-pack-3">最高司令官特権箱 (資金+500,000 / 資材+250,000) - ¥12,000</button>
+    </div>
+  </div>
+</main>
+
+<div id="modal-hq" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><h3>最高司令官邸</h3><button class="close-btn" data-close="modal-hq">閉じる</button></div>
+    <input type="text" id="secret-code" placeholder="指令コードを入力">
+    <button class="action-btn" id="btn-auth-admin">コード認証</button>
+    <div id="admin-panel" style="display:none; border-top:2px solid #ef4444; padding-top:10px; margin-top:8px;">
+      <h4 style="color:#fca5a5; margin-bottom:8px; font-size:0.85rem;">管理者モード（クリエイティブ制御）</h4>
+      <button class="action-btn btn-gold" id="btn-adm-inf">資金・資材 無限化</button>
+      <button class="action-btn btn-success" id="btn-adm-pop">国民 +10,000人（3D都市進化）</button>
+      <button class="action-btn btn-danger" id="btn-adm-boss">巨大ワールドボスを強制出現</button>
+      <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #334155; margin:8px 0;">
+        <div style="font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">▼ ガチャ排出確率(％)＆コスト自由変更</div>
+        <div class="admin-row"><span>ZR確率(%)</span><input type="number" id="cfg-zr" value="1"></div>
+        <div class="admin-row"><span>LR確率(%)</span><input type="number" id="cfg-lr" value="4"></div>
+        <div class="admin-row"><span>UR確率(%)</span><input type="number" id="cfg-ur" value="15"></div>
+        <div class="admin-row"><span>SR確率(%)</span><input type="number" id="cfg-sr" value="20"></div>
+        <div class="admin-row"><span>R確率(%)</span><input type="number" id="cfg-r" value="60"></div>
+        <div class="admin-row"><span>製造資金コスト</span><input type="number" id="cfg-gacha-gold" value="300"></div>
+        <div class="admin-row"><span>製造資材コスト</span><input type="number" id="cfg-gacha-mat" value="150"></div>
+        <div class="admin-row"><span>都市拡張資金</span><input type="number" id="cfg-city-gold" value="500"></div>
+        <button class="action-btn btn-success" style="margin-top:4px; margin-bottom:0;" id="btn-adm-cfg">確率・値段設定を適用</button>
+      </div>
+      <select id="admin-unit-select"></select>
+      <button class="action-btn btn-danger" id="btn-adm-spawn">選択兵器をLv.100で即時配備</button>
+    </div>
+    <div style="margin-top:10px; border-top:1px solid #334155; padding-top:8px;">
+      <button class="action-btn" style="background:#334155; border-color:#64748b; font-size:0.75rem;" id="btn-reset-save">セーブデータを初期化</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-city" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><h3>都市開発局</h3><button class="close-btn" data-close="modal-city">閉じる</button></div>
+    <p style="font-size:0.84rem; margin-bottom:12px;">現在の国民数: <strong><span id="modal-pop">100</span>人</strong><br>毎秒の税収: <strong style="color:var(--gold);">+<span id="modal-income">10</span> 資金/秒</strong></p>
+    <button class="action-btn btn-success" id="btn-upgrade-city">居住区画を拡張 (+50人 / 費用: 資金500)</button>
+  </div>
+</div>
+
+<div id="modal-factory" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><h3>兵器製造工場</h3><button class="close-btn" data-close="modal-factory">閉じる</button></div>
+    <p id="factory-rate-text" style="font-size:0.7rem; color:#94a3b8; margin-bottom:6px;"></p>
+    <div class="forge-stage" id="forge-stage"><div style="color:#64748b; font-size:0.8rem;">製造ライン待機中...</div></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+      <button class="action-btn" data-gacha="陸軍">陸軍製造</button>
+      <button class="action-btn" data-gacha="海軍">海軍製造</button>
+      <button class="action-btn" data-gacha="空軍">空軍製造</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-dex" class="modal-overlay">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-header"><h3>全90種 3D兵器図鑑</h3><button class="close-btn" data-close="modal-dex">閉じる</button></div>
+    <div class="dex-tabs">
+      <button class="dex-tab active" data-dex="陸軍">陸軍 (30種)</button>
+      <button class="dex-tab" data-dex="海軍">海軍 (30種)</button>
+      <button class="dex-tab" data-dex="空軍">空軍 (30種)</button>
+    </div>
+    <div class="dex-grid" id="dex-grid"></div>
+  </div>
+</div>
+
+<div id="modal-unit" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-header"><h3>兵器スペック・強化</h3><button class="close-btn" data-close="modal-unit">閉じる</button></div>
+    <div id="unit-detail-body" style="text-align:center;"></div>
+  </div>
+</div>
+
+<div id="modal-battle" class="modal-overlay">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-header"><h3 id="battle-title">侵攻作戦</h3><button class="close-btn" id="btn-close-battle" data-close="modal-battle">閉じる</button></div>
+    <div class="battle-field" id="battle-field">
+      <div class="army-side" id="ally-sprites"></div>
+      <div style="display:flex; align-items:center; font-weight:bold; color:#ef4444; font-size:0.85rem;">VS</div>
+      <div class="army-side" id="enemy-sprites"></div>
+    </div>
+    <div class="battle-log" id="battle-log"></div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" data-tab="home">3D自国基地</button>
+  <button data-tab="world">3D世界海域</button>
+  <button data-tab="shop">補給ストア</button>
+</nav>
+<script>
+const UNIT_IMG_CACHE = {};
+
+function createRealistic3DMesh(type, rarity, id) {
+  const group = new THREE.Group();
+  const v = id % 6;
+  const rarColors = { R: 0x556b2f, SR: 0x2563eb, UR: 0x9333ea, LR: 0xd97706, ZR: 0xdc2626 };
+  const accentCol = rarColors[rarity] || 0x556b2f;
+
+  const hullMat = new THREE.MeshStandardMaterial({ color: type === "海軍" ? 0x475569 : (type === "空軍" ? 0x334155 : 0x3f4e3c), metalness: 0.72, roughness: 0.28 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: accentCol, metalness: 0.85, roughness: 0.18 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.5 });
+
+  if (type === "陸軍") {
+    const trackGeo = new THREE.BoxGeometry(2.5, 0.46, 0.44);
+    const tL = new THREE.Mesh(trackGeo, darkMat); tL.position.set(0, 0.25, 0.74);
+    const tR = new THREE.Mesh(trackGeo, darkMat); tR.position.set(0, 0.25, -0.74);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.52, 1.3), hullMat); body.position.set(0, 0.55, 0);
+    const turret = new THREE.Mesh(new THREE.BoxGeometry(1.15 + v*0.08, 0.44, 0.98), trimMat); turret.position.set(-0.1, 0.98, 0);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 1.7 + v*0.15, 16), trimMat);
+    barrel.rotation.z = Math.PI / 2; barrel.position.set(1.15, 0.99, 0);
+    group.add(tL, tR, body, turret, barrel);
+  } else if (type === "海軍") {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.48, 0.88), hullMat); hull.position.set(0, 0.25, 0);
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.95, 4), hullMat);
+    bow.rotation.z = -Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.position.set(1.95, 0.28, 0);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.68 + v*0.08, 0.62), trimMat); bridge.position.set(-0.2, 0.78, 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 0.75, 12), darkMat); mast.position.set(-0.2, 1.28, 0);
+    const gun = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.85, 12), trimMat);
+    gun.rotation.z = Math.PI / 2; gun.position.set(1.15, 0.56, 0);
+    group.add(hull, bow, bridge, mast, gun);
+  } else {
+    const fuse = new THREE.Mesh(new THREE.ConeGeometry(0.44, 2.9, 12), hullMat);
+    fuse.rotation.z = -Math.PI / 2; fuse.position.set(0.2, 0.5, 0);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.08, 2.7 + v*0.15), trimMat); wing.position.set(-0.2, 0.48, 0);
+    const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.08), trimMat); tailL.position.set(-0.9, 0.76, 0.36); tailL.rotation.x = 0.3;
+    const tailR = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.52, 0.08), trimMat); tailR.position.set(-0.9, 0.76, -0.36); tailR.rotation.x = -0.3;
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.95, roughness: 0.05 }));
+    canopy.scale.set(2.2, 0.7, 0.8); canopy.position.set(0.4, 0.68, 0);
+    group.add(fuse, wing, tailL, tailR, canopy);
+  }
+  return group;
+}
+
+const thumbRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+thumbRenderer.setSize(180, 120);
+const thumbScene = new THREE.Scene();
+thumbScene.add(new THREE.AmbientLight(0xffffff, 0.8));
+const tLight = new THREE.DirectionalLight(0xffffff, 1.4);
+tLight.position.set(4, 7, 5);
+thumbScene.add(tLight);
+const thumbCam = new THREE.PerspectiveCamera(36, 180 / 120, 0.1, 50);
+thumbCam.position.set(2.6, 2.1, 2.8);
+thumbCam.lookAt(0, 0.45, 0);
+
+function getUnit3DImage(id, type, rarity) {
+  if (UNIT_IMG_CACHE[id]) return UNIT_IMG_CACHE[id];
+  while (thumbScene.children.length > 2) thumbScene.remove(thumbScene.children[2]);
+  thumbScene.add(createRealistic3DMesh(type, rarity, id));
+  thumbRenderer.render(thumbScene, thumbCam);
+  const url = thumbRenderer.domElement.toDataURL();
+  UNIT_IMG_CACHE[id] = url;
+  return url;
+}
+
+const UNIT_NAMES = {
+  "陸軍": {
+    "R": ["軽装甲機動車", "歩兵分隊", "牽引式榴弾砲", "偵察バギー", "対戦車砲班", "装甲兵員輸送車"],
+    "SR": ["主力戦車MBT", "自走ロケット砲", "対空ミサイル車両", "重装歩兵戦闘車", "自走迫撃砲", "駆逐戦車"],
+    "UR": ["次世代重戦車", "戦術弾道ミサイル車", "電磁装甲突撃車", "多連装レーザー車両", "超重自走榴弾砲", "ステルス偵察戦車"],
+    "LR": ["電磁レールガン戦車", "二足歩行重機動兵器", "超重装移動要塞", "プラズマ砲搭載戦車", "自律型AI戦車群", "地殻振動攻城戦車"],
+    "ZR": ["超弩級陸上戦艦ベヒーモス", "軌道レーザー連携砲", "決戦用自立人型兵器", "神話級タイタン重機甲", "次元断層砲戦車", "終末決戦移動要塞"]
+  },
+  "海軍": {
+    "R": ["沿岸哨戒艇", "掃海艇", "高速魚雷艇", "小型コルベット艦", "機雷敷設艦", "武装補給艦"],
+    "SR": ["汎用護衛艦", "通常動力潜水艦", "ミサイル艇", "強襲輸送艦", "対潜哨戒艦", "重装甲モニター艦"],
+    "UR": ["イージス防空駆逐艦", "強襲揚陸艦", "原子力攻撃潜水艦", "ステルスフリゲート", "ヘリ搭載空母", "超音速ミサイル巡洋艦"],
+    "LR": ["超大型原子力空母", "戦略ミサイル原潜", "ステルスミサイル巡洋艦", "電磁カタパルト空母", "レールガン搭載戦艦", "深海潜航母艦"],
+    "ZR": ["超巨大浮遊要塞空母", "深海プラズマ潜航戦艦", "衛星軌道降下重巡洋艦", "海神リヴァイアサン級戦艦", "次元航行次元空母", "絶対制海権要塞艦"]
+  },
+  "空軍": {
+    "R": ["プロペラ偵察機", "旧式迎撃機", "輸送ヘリコプター", "軽攻撃機", "観測気球ドローン", "複葉爆撃機"],
+    "SR": ["マルチロール戦闘機", "攻撃ヘリコプター", "早期警戒管制機", "重輸送機", "電子戦機", "超音速迎撃機"],
+    "UR": ["第5世代ステルス戦闘機", "戦略爆撃機", "無人攻撃ドローン編隊", "垂直離着陸戦闘機", "高高度偵察機", "ガンシップ攻撃機"],
+    "LR": ["第6世代AI無人戦闘機", "成層圏極超音速爆撃機", "空中指揮戦艦", "レーザー迎撃戦闘機", "軌道往還戦闘機", "ステルス重爆撃機"],
+    "ZR": ["亜空間ステルス制空機", "天空要塞・神の杖", "鳳凰型プラズマ戦闘機", "成層圏浮遊空母", "光速粒子砲爆撃機", "終焉の翼セラフィム"]
+  }
+};
+
+const SKILL_POOL = [
+  { name: "精密照準射撃", desc: "攻撃時1.4倍ダメージ", mult: 1.4, type: "single" },
+  { name: "広域制圧砲撃", desc: "敵全体に0.8倍ダメージ", mult: 0.8, type: "aoe" },
+  { name: "装甲貫通弾", desc: "攻撃時1.6倍ダメージ", mult: 1.6, type: "single" },
+  { name: "緊急ナノ修復", desc: "攻撃と同時に自軍HP回復", mult: 1.1, type: "heal" },
+  { name: "軌道衛星支援", desc: "敵全体に1.0倍ダメージ", mult: 1.0, type: "aoe" },
+  { name: "限界突破ラッシュ", desc: "攻撃時1.8倍の超火力", mult: 1.8, type: "single" }
+];
+
+const UNIT_MASTER = [];
+let autoId = 1;
+[
+  { key: "R", power: 50 }, { key: "SR", power: 160 }, { key: "UR", power: 500 },
+  { key: "LR", power: 1600 }, { key: "ZR", power: 5500 }
+].forEach(rObj => {
+  ["陸軍", "海軍", "空軍"].forEach(army => {
+    UNIT_NAMES[army][rObj.key].forEach((uName, idx) => {
+      const hasSkill = (rObj.key === "UR" || rObj.key === "LR" || rObj.key === "ZR");
+      const skill = hasSkill ? SKILL_POOL[(autoId + idx) % SKILL_POOL.length] : null;
+      UNIT_MASTER.push({ id: autoId++, name: uName, type: army, rarity: rObj.key, basePower: rObj.power + idx * Math.floor(rObj.power * 0.05), skill });
+    });
+  });
+});
+
+const SAVE_KEY = "world_commander_github_v1";
+let state = {
+  gold: 1000, mat: 500, pop: 100, infiniteRes: false, adminUnlocked: false,
+  ownedUnits: [{ uid: 1, masterId: 1, level: 1 }],
+  unlockedIds: new Array(1).fill(1),
+  nextUid: 2, selectedUid: null, inBattle: false,
+  bossSchedule: { date: "", hours: [], defeatedHours: [] },
+  activeBoss: null,
+  config: { zr: 1, lr: 4, ur: 15, sr: 20, r: 60, gachaGold: 300, gachaMat: 150, cityGold: 500 }
+};
+
+function saveGame() { const { selectedUid, inBattle, activeBoss, ...d } = state; localStorage.setItem(SAVE_KEY, JSON.stringify(d)); }
+function loadGame() { const s = localStorage.getItem(SAVE_KEY); if (s) { try { Object.assign(state, JSON.parse(s)); } catch (e) {} } }
+function resetSaveData() { if (confirm("セーブデータを初期化しますか？")) { localStorage.removeItem(SAVE_KEY); location.reload(); } }
+let homeScene, homeCam, homeRenderer, homeBldgMeshes = [], patrolTanks = [];
+let worldScene, worldCam, worldRenderer, worldNodes3D = [];
+let lastTier = 0;
+
+function initHome3D() {
+  const canvas = document.getElementById('home-3d-canvas');
+  homeRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  homeRenderer.setSize(window.innerWidth, window.innerHeight - 96);
+
+  homeScene = new THREE.Scene();
+  homeScene.background = new THREE.Color(0x0369a1);
+  homeScene.fog = new THREE.FogExp2(0x0369a1, 0.018);
+
+  homeCam = new THREE.PerspectiveCamera(42, window.innerWidth / (window.innerHeight - 96), 0.1, 120);
+  homeCam.position.set(14, 15, 14);
+  homeCam.lookAt(0, 0, 0);
+
+  homeScene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.3);
+  dirLight.position.set(12, 22, 10);
+  homeScene.add(dirLight);
+
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.3 }));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.3;
+  homeScene.add(sea);
+
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(8.8, 9.6, 0.4, 32), new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.8 }));
+  sand.position.y = -0.1; homeScene.add(sand);
+  const grass = new THREE.Mesh(new THREE.CylinderGeometry(8.0, 8.4, 0.45, 32), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 }));
+  grass.position.y = 0.05; homeScene.add(grass);
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+  [
+    { w: 10.6, d: 0.9, x: 0, z: 4.8 }, { w: 10.6, d: 0.9, x: 0, z: -4.8 },
+    { w: 0.9, d: 10.6, x: 4.8, z: 0 }, { w: 0.9, d: 10.6, x: -4.8, z: 0 }
+  ].forEach(r => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.08, r.d), roadMat);
+    m.position.set(r.x, 0.29, r.z); homeScene.add(m);
+  });
+
+  for (let i = 0; i < 2; i++) {
+    const tank = createRealistic3DMesh("陸軍", i === 0 ? "ZR" : "LR", i + 1);
+    tank.scale.set(0.42, 0.42, 0.42);
+    homeScene.add(tank);
+    patrolTanks.push({ mesh: tank, progress: i * 0.5 });
+  }
+  rebuildHomeBuildings(1);
+}
+
+function rebuildHomeBuildings(tier) {
+  lastTier = tier;
+  homeBldgMeshes.forEach(b => homeScene.remove(b.group));
+  homeBldgMeshes = [];
+
+  const defs = [
+    { id: "hq", name: `最高司令官邸 Lv.${tier}`, modal: "modal-hq", x: -2.3, z: -2.3, h: 1.8 + tier * 0.8, col: tier === 3 ? 0xef4444 : (tier === 2 ? 0xf59e0b : 0x38bdf8) },
+    { id: "city", name: "都市", modal: "modal-city", x: 2.3, z: -2.3, h: 1.5 + tier * 1.1, col: 0x2563eb },
+    { id: "fac", name: "兵器製造工場", modal: "modal-factory", x: -2.3, z: 2.3, h: 1.4 + tier * 0.4, col: 0xd97706 },
+    { id: "dex", name: "兵器図鑑", modal: "dex", x: 2.3, z: 2.3, h: 1.5 + tier * 0.4, col: 0x10b981 }
+  ];
+
+  const layer = document.getElementById('home-labels-layer');
+  layer.innerHTML = "";
+
+  defs.forEach(d => {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.1, d.h, 2.1), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 }));
+    base.position.y = 0.28 + d.h / 2;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 1.6), new THREE.MeshStandardMaterial({ color: d.col, metalness: 0.85, roughness: 0.2 }));
+    roof.position.y = 0.28 + d.h + 0.17;
+    g.add(base, roof);
+
+    if (tier >= 2) {
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.15, 1.1, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: d.col, emissiveIntensity: 0.5 }));
+      spire.position.y = 0.28 + d.h + 0.8;
+      g.add(spire);
+    }
+    g.position.set(d.x, 0, d.z);
+    homeScene.add(g);
+
+    const el = document.createElement('div');
+    el.className = 'label-3d';
+    el.id = `lbl-${d.id}`;
+    el.textContent = d.name;
+    el.onclick = () => d.modal === "dex" ? openDexModal() : openModal(d.modal);
+    layer.appendChild(el);
+    homeBldgMeshes.push({ group: g, el, x: d.x, y: 0.28 + d.h + (tier >= 2 ? 1.4 : 0.5), z: d.z });
+  });
+}
+
+function getPatrolPose(t) {
+  const p = (t % 1 + 1) % 1, r = 4.8, seg = p * 4, side = Math.floor(seg), f = seg - side;
+  if (side === 0) return { x: -r + f * (2 * r), z: r, yaw: 0 };
+  if (side === 1) return { x: r, z: r - f * (2 * r), yaw: Math.PI / 2 };
+  if (side === 2) return { x: r - f * (2 * r), z: -r, yaw: Math.PI };
+  return { x: -r, z: -r + f * (2 * r), yaw: -Math.PI / 2 };
+}
+
+function initWorld3D() {
+  const canvas = document.getElementById('world-3d-canvas');
+  worldRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  worldRenderer.setSize(window.innerWidth, window.innerHeight - 96);
+
+  worldScene = new THREE.Scene();
+  worldScene.background = new THREE.Color(0x082f49);
+  worldScene.fog = new THREE.FogExp2(0x082f49, 0.016);
+
+  worldCam = new THREE.PerspectiveCamera(44, window.innerWidth / (window.innerHeight - 96), 0.1, 120);
+  worldCam.position.set(0, 18, 17);
+  worldCam.lookAt(0, 0, 0);
+
+  worldScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dl = new THREE.DirectionalLight(0x38bdf8, 1.3);
+  dl.position.set(10, 20, 10);
+  worldScene.add(dl);
+
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0x0c4a6e, metalness: 0.45, roughness: 0.25 }));
+  ocean.rotation.x = -Math.PI / 2;
+  worldScene.add(ocean);
+}
+
+function animate3DLoop() {
+  requestAnimationFrame(animate3DLoop);
+  if (document.getElementById('screen-home').classList.contains('active') && homeRenderer) {
+    const UNIFORM_SPEED = 0.00085;
+    patrolTanks.forEach(pt => {
+      pt.progress = (pt.progress + UNIFORM_SPEED) % 1;
+      const pose = getPatrolPose(pt.progress);
+      pt.mesh.position.set(pose.x, 0.34, pose.z);
+      let diff = pose.yaw - pt.mesh.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      pt.mesh.rotation.y += diff * 0.14;
+    });
+    const w = homeRenderer.domElement.clientWidth, h = homeRenderer.domElement.clientHeight;
+    homeBldgMeshes.forEach(b => {
+      const v = new THREE.Vector3(b.x, b.y, b.z).project(homeCam);
+      b.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      b.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    });
+    homeRenderer.render(homeScene, homeCam);
+  }
+  if (document.getElementById('screen-world').classList.contains('active') && worldRenderer) {
+    worldNodes3D.forEach(n => {
+      n.mesh.rotation.y += 0.008;
+      const w = worldRenderer.domElement.clientWidth, h = worldRenderer.domElement.clientHeight;
+      const v = new THREE.Vector3(n.x, n.y, n.z).project(worldCam);
+      n.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      n.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    });
+    worldRenderer.render(worldScene, worldCam);
+  }
+}
+function exploreWorld() {
+  if (!worldScene) initWorld3D();
+  worldNodes3D.forEach(n => worldScene.remove(n.mesh));
+  worldNodes3D = [];
+  const layer = document.getElementById('world-labels-layer');
+  layer.innerHTML = "";
+
+  const names = ["鉄血帝国", "紅蓮連邦", "第7艦隊", "砂漠連合", "極東要塞"];
+  const coords = [{ x: -5.5, z: -2.5 }, { x: 5.5, z: -1.5 }, { x: -2.5, z: 4.5 }];
+  const myP = getSortedUnits().slice(0, 3).reduce((s, u) => s + getUnitPower(u), 0);
+
+  coords.forEach((c, i) => {
+    const name = names[Math.floor(Math.random() * names.length)] + "(CPU)";
+    const lv = Math.max(1, Math.floor(Math.random() * 8) + Math.floor(myP / 350) + i);
+    const pow = lv * 130;
+
+    const g = new THREE.Group();
+    const island = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.6, 0.5, 24), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+    const fort = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x450a0a, metalness: 0.7 }));
+    fort.position.y = 1.1;
+    g.add(island, fort);
+    g.position.set(c.x, 0.25, c.z);
+    worldScene.add(g);
+
+    const el = document.createElement('div');
+    el.className = 'label-3d enemy-tag';
+    el.innerHTML = `${name}<br>Lv.${lv} / 戦力:${pow.toLocaleString()}`;
+    el.onclick = () => startBattle(name, lv, pow, false);
+    layer.appendChild(el);
+    worldNodes3D.push({ mesh: g, el, x: c.x, y: 2.3, z: c.z });
+  });
+
+  if (state.activeBoss) {
+    const b = state.activeBoss;
+    const bg = new THREE.Group();
+    const bCore = new THREE.Mesh(new THREE.OctahedronGeometry(2.3, 1), new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, metalness: 0.8 }));
+    bCore.position.y = 1.8;
+    bg.add(bCore);
+    bg.position.set(1.5, 0.2, -5.2);
+    worldScene.add(bg);
+
+    const bel = document.createElement('div');
+    bel.className = 'label-3d boss-tag';
+    bel.innerHTML = `BOSS: ${b.name}<br>戦力:${b.power.toLocaleString()}`;
+    bel.onclick = () => startBattle(b.name, b.lv, b.power, true);
+    layer.appendChild(bel);
+    worldNodes3D.push({ mesh: bg, el: bel, x: 1.5, y: 4.2, z: -5.2 });
+  }
+}
+
+function fireShellAndHit(isAlly, targetIdx, onImpactCallback) {
+  const field = document.getElementById('battle-field');
+  const shell = document.createElement('div');
+  shell.className = 'shell-proj';
+  shell.style.background = isAlly ? 'linear-gradient(90deg, #38bdf8, #fff)' : 'linear-gradient(90deg, #fff, #ef4444)';
+  const startX = isAlly ? 24 : 74, endX = isAlly ? 74 : 24, yPct = 20 + targetIdx * 30;
+  shell.style.left = startX + '%'; shell.style.top = yPct + '%';
+  field.appendChild(shell);
+
+  const duration = 360, startTime = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    shell.style.left = (startX + (endX - startX) * t) + '%';
+    shell.style.top = (yPct - Math.sin(t * Math.PI) * 6) + '%';
+    if (t < 1) { requestAnimationFrame(step); }
+    else {
+      shell.remove();
+      const boom = document.createElement('div');
+      boom.className = 'explosion-fx';
+      boom.style.left = endX + '%'; boom.style.top = yPct + '%';
+      field.appendChild(boom);
+      setTimeout(() => boom.remove(), 350);
+      onImpactCallback(endX, yPct);
+    }
+  }
+  requestAnimationFrame(step);
+}
+function startBattle(enemyName, lv, power, isBoss) {
+  if (state.inBattle) return;
+  state.inBattle = true;
+  document.getElementById('btn-close-battle').disabled = true;
+  document.getElementById('battle-title').textContent = `${isBoss ? 'BOSS決戦' : '侵攻作戦'}: ${enemyName}`;
+  document.getElementById('battle-log').innerHTML = "<div>[SYSTEM] 戦闘開始</div>";
+  openModal('modal-battle');
+
+  const allies = getSortedUnits().slice(0, 3).map((u, idx) => {
+    const m = UNIT_MASTER.find(x => x.id === u.masterId), p = getUnitPower(u);
+    return { idx, name: m.name, img: getUnit3DImage(m.id, m.type, m.rarity), skill: m.skill, hp: p * 3, maxHp: p * 3, atk: p };
+  });
+  const ep = Math.floor(power / 3);
+  const enemies = [
+    { idx: 0, name: isBoss ? "要塞左舷砲台" : "防衛戦車隊", img: getUnit3DImage(10, "陸軍", "UR"), hp: ep * 3, maxHp: ep * 3, atk: ep },
+    { idx: 1, name: isBoss ? "要塞中枢コア" : "沿岸砲撃艦", img: getUnit3DImage(20, "海軍", "UR"), hp: ep * 3, maxHp: ep * 3, atk: ep },
+    { idx: 2, name: isBoss ? "要塞右舷砲台" : "迎撃航空隊", img: getUnit3DImage(30, "空軍", "UR"), hp: ep * 3, maxHp: ep * 3, atk: ep }
+  ];
+  renderSprites(allies, enemies);
+
+  const timer = setInterval(() => {
+    const aAlive = allies.filter(a => a.hp > 0), eAlive = enemies.filter(e => e.hp > 0);
+    if (aAlive.length === 0 || eAlive.length === 0) {
+      clearInterval(timer); state.inBattle = false;
+      document.getElementById('btn-close-battle').disabled = false;
+      if (aAlive.length > 0) {
+        const rg = isBoss ? 25000 : lv * 450, rm = isBoss ? 12000 : lv * 220;
+        if (!state.infiniteRes) { state.gold += rg; state.mat += rm; }
+        if (isBoss && state.activeBoss && state.activeBoss.hour >= 0) state.bossSchedule.defeatedHours.push(state.activeBoss.hour);
+        saveGame(); updateUI(); exploreWorld();
+        logBattle(`[VICTORY] 勝利！報酬: 資金+${rg.toLocaleString()} / 資材+${rm.toLocaleString()}`);
+      } else { logBattle(`[DEFEAT] 自軍部隊が壊滅しました。`); }
+      return;
+    }
+
+    const atk = aAlive[Math.floor(Math.random() * aAlive.length)];
+    const useSkill = atk.skill && Math.random() < 0.45;
+    const targets = (useSkill && atk.skill.type === "aoe") ? eAlive : [eAlive[Math.floor(Math.random() * eAlive.length)]];
+
+    targets.forEach(def => {
+      const mult = useSkill ? atk.skill.mult : (0.9 + Math.random() * 0.2);
+      const dmg = Math.floor(atk.atk * mult);
+      fireShellAndHit(true, def.idx, (hitX, hitY) => {
+        def.hp = Math.max(0, def.hp - dmg);
+        showDmgPopup(hitX, hitY, dmg);
+        renderSprites(allies, enemies, -1, def.idx);
+        logBattle(`${useSkill ? '★['+atk.skill.name+'] ' : ''}${atk.name} -> ${def.name}に着弾 (-${dmg})`);
+      });
+    });
+
+    setTimeout(() => {
+      if (!state.inBattle) return;
+      const stillE = enemies.filter(e => e.hp > 0), stillA = allies.filter(a => a.hp > 0);
+      if (stillE.length === 0 || stillA.length === 0) return;
+      const eAtk = stillE[Math.floor(Math.random() * stillE.length)];
+      const eDef = stillA[Math.floor(Math.random() * stillA.length)];
+      const eDmg = Math.floor(eAtk.atk * (0.85 + Math.random() * 0.3));
+      fireShellAndHit(false, eDef.idx, (hitX, hitY) => {
+        eDef.hp = Math.max(0, eDef.hp - eDmg);
+        showDmgPopup(hitX, hitY, eDmg);
+        renderSprites(allies, enemies, eDef.idx, -1);
+        logBattle(`◀ ${eAtk.name}の砲撃が ${eDef.name}に着弾 (-${eDmg})`);
+      });
+    }, 520);
+  }, 1150);
+}
+
+function showDmgPopup(xPct, yPct, dmg) {
+  const field = document.getElementById('battle-field');
+  const pop = document.createElement('div');
+  pop.className = 'dmg-popup'; pop.style.left = xPct + '%'; pop.style.top = yPct + '%';
+  pop.textContent = `-${dmg.toLocaleString()}`;
+  field.appendChild(pop);
+  setTimeout(() => pop.remove(), 750);
+}
+
+function renderSprites(allies, enemies, hitA = -1, hitE = -1) {
+  document.getElementById('ally-sprites').innerHTML = allies.map(a => `<div class="unit-sprite ${a.idx === hitA ? 'hit-shake' : ''}" style="opacity:${a.hp > 0 ? 1 : 0.25}"><img src="${a.img}"><div>${a.name}</div><div class="hp-bar"><div class="hp-fill" style="width:${(a.hp/a.maxHp)*100}%"></div></div></div>`).join('');
+  document.getElementById('enemy-sprites').innerHTML = enemies.map(e => `<div class="unit-sprite ${e.idx === hitE ? 'hit-shake' : ''}" style="opacity:${e.hp > 0 ? 1 : 0.25}"><img src="${e.img}"><div>${e.name}</div><div class="hp-bar"><div class="hp-fill" style="background:#ef4444; width:${(e.hp/e.maxHp)*100}%"></div></div></div>`).join('');
+}
+
+let isForging = false;
+function startForgeGacha(armyType) {
+  if (isForging) return;
+  const cg = state.config.gachaGold, cm = state.config.gachaMat;
+  if (!state.infiniteRes && (state.gold < cg || state.mat < cm)) { alert("資金または資材が不足しています。"); return; }
+  if (!state.infiniteRes) { state.gold -= cg; state.mat -= cm; }
+  isForging = true; saveGame(); updateUI();
+
+  const c = state.config, total = c.zr + c.lr + c.ur + c.sr + c.r, r = Math.random() * total;
+  let rar = "R";
+  if (r < c.zr) rar = "ZR";
+  else if (r < c.zr + c.lr) rar = "LR";
+  else if (r < c.zr + c.lr + c.ur) rar = "UR";
+  else if (r < c.zr + c.lr + c.ur + c.sr) rar = "SR";
+
+  const pool = UNIT_MASTER.filter(u => u.rarity === rar && u.type === armyType);
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const imgUrl = getUnit3DImage(picked.id, picked.type, picked.rarity);
+
+  const stage = document.getElementById('forge-stage');
+  stage.innerHTML = `<svg width="130" height="90" viewBox="0 0 140 100"><rect x="35" y="65" width="70" height="18" rx="4" fill="#475569"/><circle cx="58" cy="56" r="9" fill="#fbbf24"/><rect x="72" y="48" width="16" height="16" fill="#34d399"/><g class="hammer-anim"><rect x="85" y="15" width="8" height="45" fill="#b45309"/><rect x="73" y="8" width="32" height="16" rx="3" fill="#94a3b8" stroke="#fff" stroke-width="1.5"/></g></svg><div style="font-size:0.75rem; color:#fbbf24; font-weight:bold;">資材を鍛造中...カン！カン！</div>`;
+
+  setTimeout(() => { stage.innerHTML = `<img class="sil-img" src="${imgUrl}"><div style="font-size:0.75rem; color:#38bdf8;">3D機体シルエット解析中...</div>`; }, 1050);
+  setTimeout(() => {
+    state.ownedUnits.push({ uid: state.nextUid++, masterId: picked.id, level: 1 });
+    if (!state.unlockedIds.includes(picked.id)) state.unlockedIds.push(picked.id);
+    saveGame(); updateUI();
+    const sk = picked.skill ? `<div style="font-size:0.68rem; color:#c084fc;">固有スキル: ${picked.skill.name}</div>` : "";
+    stage.innerHTML = `<div style="text-align:center;"><img class="cutin-img" src="${imgUrl}"><div><span class="badge ${picked.rarity}">${picked.rarity}</span> <strong>${picked.name}</strong></div>${sk}</div>`;
+    isForging = false;
+  }, 2050);
+}
+function openDexModal() { openModal('modal-dex'); renderDex('陸軍', document.querySelector('.dex-tab')); }
+function renderDex(armyType, btn) {
+  if (btn) { document.querySelectorAll('.dex-tab').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  const list = UNIT_MASTER.filter(u => u.type === armyType);
+  document.getElementById('dex-grid').innerHTML = list.map(u => {
+    const unlocked = state.unlockedIds.includes(u.id);
+    const img = getUnit3DImage(u.id, u.type, u.rarity);
+    return `<div class="dex-item ${unlocked ? '' : 'locked'}" data-uid="${u.id}"><img src="${img}"><span class="badge ${u.rarity}">${u.rarity}</span><div style="margin-top:2px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${unlocked ? u.name : '？？？'}</div></div>`;
+  }).join('');
+  document.querySelectorAll('#dex-grid .dex-item').forEach(el => {
+    el.onclick = () => {
+      const id = Number(el.dataset.uid), u = UNIT_MASTER.find(x => x.id === id);
+      const unlocked = state.unlockedIds.includes(id);
+      alert(unlocked ? `[${u.rarity}] ${u.name}\n基礎戦力: ${u.basePower}${u.skill ? '\n固有スキル: ' + u.skill.name + ' (' + u.skill.desc + ')' : ''}` : '未獲得の兵器です。');
+    };
+  });
+}
+
+function checkWorldBossSchedule() {
+  const now = new Date(), todayStr = now.toISOString().slice(0, 10), h = now.getHours();
+  if (state.bossSchedule.date !== todayStr) {
+    let hours = [];
+    while (hours.length < 3) {
+      const cand = Math.floor(Math.random() * 22);
+      if (hours.every(ex => Math.abs(ex - cand) >= 3)) hours.push(cand);
+    }
+    hours.sort((a, b) => a - b);
+    state.bossSchedule = { date: todayStr, hours, defeatedHours: [] };
+    saveGame();
+  }
+  const activeH = state.bossSchedule.hours.find(hr => h >= hr && h < hr + 2 && !state.bossSchedule.defeatedHours.includes(hr));
+  const bar = document.getElementById('boss-status-bar');
+  if (activeH !== undefined) {
+    state.activeBoss = { hour: activeH, name: "超巨大海上要塞・オメガ", lv: 50, power: 15000 };
+    bar.textContent = `【緊急警報】巨大ワールドボス出現中！（${activeH}:00〜${activeH+2}:00）`;
+  } else {
+    state.activeBoss = null;
+    bar.textContent = `本日のワールドボス出現予定: ${state.bossSchedule.hours.map(hr => hr + ':00').join(' / ')}`;
+  }
+}
+
+function logBattle(msg) { const el = document.getElementById('battle-log'); el.innerHTML += `<div>${msg}</div>`; el.scrollTop = el.scrollHeight; }
+function getUnitPower(u) { const m = UNIT_MASTER.find(x => x.id === u.masterId); return Math.floor(m.basePower * (1 + (u.level - 1) * 0.25)); }
+function getSortedUnits() { return [...state.ownedUnits].sort((a, b) => getUnitPower(b) - getUnitPower(a)); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function updateUI() {
+  const inc = Math.floor(state.pop * 0.1), c = state.config;
+  document.getElementById('ui-gold').textContent = state.infiniteRes ? "∞" : state.gold.toLocaleString();
+  document.getElementById('ui-mat').textContent = state.infiniteRes ? "∞" : state.mat.toLocaleString();
+  document.getElementById('ui-pop').textContent = state.pop.toLocaleString();
+  document.getElementById('modal-pop').textContent = state.pop.toLocaleString();
+  document.getElementById('modal-income').textContent = inc.toLocaleString();
+  document.getElementById('btn-upgrade-city').textContent = `居住区画を拡張 (+50人 / 費用: 資金${c.cityGold})`;
+  document.getElementById('factory-rate-text').innerHTML = `確率: <span class="badge ZR">ZR ${c.zr}%</span> <span class="badge LR">LR ${c.lr}%</span> <span class="badge UR">UR ${c.ur}%</span> <span class="badge SR">SR ${c.sr}%</span> <span class="badge R">R ${c.r}%</span> (費用: 資金${c.gachaGold} / 資材${c.gachaMat})`;
+
+  const tier = state.pop >= 2000 ? 3 : (state.pop >= 500 ? 2 : 1);
+  if (tier !== lastTier && homeScene) rebuildHomeBuildings(tier);
+  const cityLbl = document.getElementById('lbl-city');
+  if (cityLbl) cityLbl.textContent = `都市 (+${inc}/秒)`;
+  const dexLbl = document.getElementById('lbl-dex');
+  if (dexLbl) dexLbl.textContent = `兵器図鑑 (${state.unlockedIds.length}/90)`;
+
+  const sorted = getSortedUnits();
+  document.getElementById('ui-power').textContent = sorted.slice(0, 3).reduce((s, u) => s + getUnitPower(u), 0).toLocaleString();
+  document.getElementById('island-unit-grid').innerHTML = sorted.slice(0, 6).map(u => {
+    const m = UNIT_MASTER.find(x => x.id === u.masterId);
+    return `<div class="deck-slot" style="border-color:var(--${m.rarity.toLowerCase()}-color)" data-slot="${u.uid}"><img src="${getUnit3DImage(m.id, m.type, m.rarity)}"><div class="deck-lv">Lv.${u.level}</div></div>`;
+  }).join('');
+
+  document.querySelectorAll('#island-unit-grid .deck-slot').forEach(el => {
+    el.onclick = () => openUnitModal(Number(el.dataset.slot));
+  });
+}
+
+function openUnitModal(uid) {
+  state.selectedUid = uid;
+  const u = state.ownedUnits.find(x => x.uid === uid), m = UNIT_MASTER.find(x => x.id === u.masterId);
+  const p = getUnitPower(u), cg = u.level * 100, cm = u.level * 50;
+  const sk = m.skill ? `<div style="color:#c084fc; font-size:0.76rem; margin:4px 0;">固有スキル: ${m.skill.name} (${m.skill.desc})</div>` : "";
+  document.getElementById('unit-detail-body').innerHTML = `<img src="${getUnit3DImage(m.id, m.type, m.rarity)}" style="width:140px;height:95px;object-fit:contain;"><div><span class="badge ${m.rarity}">${m.rarity}</span> <strong>${m.name}</strong></div>${sk}<p style="font-size:0.8rem; color:#94a3b8; margin:6px 0;">兵種: ${m.type} / Lv.${u.level} / 戦力: ${p.toLocaleString()}</p><button class="action-btn btn-success" id="btn-do-up">強化 (資金${cg} / 資材${cm})</button>`;
+  document.getElementById('btn-do-up').onclick = () => {
+    if (!state.infiniteRes && (state.gold < cg || state.mat < cm)) { alert("資源不足です。"); return; }
+    if (!state.infiniteRes) { state.gold -= cg; state.mat -= cm; }
+    u.level++; saveGame(); updateUI(); openUnitModal(u.uid);
+  };
+  openModal('modal-unit');
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'world') exploreWorld();
+}
+
+function init() {
+  loadGame();
+  const sel = document.getElementById('admin-unit-select');
+  UNIT_MASTER.forEach(u => { const o = document.createElement('option'); o.value = u.id; o.textContent = `[${u.rarity}] ${u.name} (${u.type})`; sel.appendChild(o); });
+  if (state.adminUnlocked) document.getElementById('admin-panel').style.display = 'block';
+
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => switchTab(b.dataset.tab, b));
+  document.querySelectorAll('[data-gacha]').forEach(b => b.onclick = () => startForgeGacha(b.dataset.gacha));
+  document.querySelectorAll('[data-dex]').forEach(b => b.onclick = () => renderDex(b.dataset.dex, b));
+
+  document.getElementById('btn-scan-world').onclick = exploreWorld;
+  document.getElementById('btn-pack-1').onclick = () => { if (!state.infiniteRes) { state.gold += 5000; state.mat += 2500; } saveGame(); updateUI(); alert("補給完了"); };
+  document.getElementById('btn-pack-2').onclick = () => { if (!state.infiniteRes) { state.gold += 50000; state.mat += 25000; } saveGame(); updateUI(); alert("補給完了"); };
+  document.getElementById('btn-pack-3').onclick = () => { if (!state.infiniteRes) { state.gold += 500000; state.mat += 250000; } saveGame(); updateUI(); alert("補給完了"); };
+
+  document.getElementById('btn-upgrade-city').onclick = () => {
+    const cost = state.config.cityGold;
+    if (!state.infiniteRes && state.gold < cost) { alert("資金不足です。"); return; }
+    if (!state.infiniteRes) state.gold -= cost;
+    state.pop += 50; saveGame(); updateUI();
+  };
+
+  document.getElementById('btn-auth-admin').onclick = () => {
+    if (document.getElementById('secret-code').value.trim() === "ADMIN2026") {
+      state.adminUnlocked = true; document.getElementById('admin-panel').style.display = 'block';
+      const c = state.config;
+      document.getElementById('cfg-zr').value = c.zr; document.getElementById('cfg-lr').value = c.lr;
+      document.getElementById('cfg-ur').value = c.ur; document.getElementById('cfg-sr').value = c.sr;
+      document.getElementById('cfg-r').value = c.r; document.getElementById('cfg-gacha-gold').value = c.gachaGold;
+      document.getElementById('cfg-gacha-mat').value = c.gachaMat; document.getElementById('cfg-city-gold').value = c.cityGold;
+      saveGame(); alert("管理者モード解放！");
+    } else { alert("コード無効"); }
+  };
+
+  document.getElementById('btn-adm-inf').onclick = () => { state.infiniteRes = true; saveGame(); updateUI(); alert("資源無限化"); };
+  document.getElementById('btn-adm-pop').onclick = () => { state.pop += 10000; saveGame(); updateUI(); };
+  document.getElementById('btn-adm-boss').onclick = () => {
+    state.activeBoss = { hour: -1, name: "超巨大海上要塞・オメガ(強襲)", lv: 50, power: 15000 };
+    document.getElementById('boss-status-bar').textContent = "【管理者指令】巨大ワールドボス強制出現！";
+    closeModal('modal-hq');
+    switchTab('world', document.querySelectorAll('nav button')[1]);
+  };
+  document.getElementById('btn-adm-cfg').onclick = () => {
+    const c = state.config;
+    c.zr = Math.max(0, Number(document.getElementById('cfg-zr').value));
+    c.lr = Math.max(0, Number(document.getElementById('cfg-lr').value));
+    c.ur = Math.max(0, Number(document.getElementById('cfg-ur').value));
+    c.sr = Math.max(0, Number(document.getElementById('cfg-sr').value));
+    c.r = Math.max(0, Number(document.getElementById('cfg-r').value));
+    c.gachaGold = Math.max(0, Number(document.getElementById('cfg-gacha-gold').value));
+    c.gachaMat = Math.max(0, Number(document.getElementById('cfg-gacha-mat').value));
+    c.cityGold = Math.max(0, Number(document.getElementById('cfg-city-gold').value));
+    saveGame(); updateUI(); alert("設定を更新しました！");
+  };
+  document.getElementById('btn-adm-spawn').onclick = () => {
+    const id = parseInt(document.getElementById('admin-unit-select').value);
+    state.ownedUnits.push({ uid: state.nextUid++, masterId: id, level: 100 });
+    if (!state.unlockedIds.includes(id)) state.unlockedIds.push(id);
+    saveGame(); updateUI(); alert("Lv.100の3D兵器を配備しました。");
+  };
+  document.getElementById('btn-reset-save').onclick = resetSaveData;
+
+  initHome3D(); checkWorldBossSchedule(); updateUI(); animate3DLoop();
+  setInterval(() => {
+    if (!state.infiniteRes) { state.gold += Math.floor(state.pop * 0.1); saveGame(); }
+    checkWorldBossSchedule(); updateUI();
+  }, 1000);
+}
+init();
+</script>
+</body>
+</html>
