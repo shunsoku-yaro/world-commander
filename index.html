@@ -897,12 +897,14 @@ function animate3DLoop() {
   if (document.getElementById('screen-world').classList.contains('active') && worldRenderer) {
     worldCam.position.set(worldPan.x + 18, 22, worldPan.z + 18);
     worldCam.lookAt(worldPan.x, 0, worldPan.z);
-    worldNodes3D.forEach(n => {
+     worldNodes3D.forEach(n => {
       n.mesh.rotation.y += 0.006;
       const w = worldRenderer.domElement.clientWidth, h = worldRenderer.domElement.clientHeight;
       const v = new THREE.Vector3(n.x, n.y, n.z).project(worldCam);
-      n.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-      n.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+      const sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h;
+      n.el.style.display = (v.z > 1 || sx < -80 || sx > w + 80 || sy < -80 || sy > h + 80) ? 'none' : 'block';
+      n.el.style.left = sx + 'px';
+      n.el.style.top = sy + 'px';
     });
     worldRenderer.render(worldScene, worldCam);
   }
