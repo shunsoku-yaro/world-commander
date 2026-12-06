@@ -318,7 +318,15 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       <div class="army-side" id="enemy-sprites"></div>
     </div>
 <script>
-const FIREBASE_DB = "https://firebaseio.com";
+let FIREBASE_DB = "https://firebasedatabase.app";
+async function fbFetch(path, opts) {
+  try {
+    const r = await fetch(FIREBASE_DB + path, opts);
+    if (r.ok) return r;
+  } catch (e) {}
+  FIREBASE_DB = "https://firebaseio.com";
+  return fetch(FIREBASE_DB + path, opts);
+}
 const UNIT_IMG_CACHE = {};
 
 function getUnit3DImage(id, type, rarity) {
@@ -539,7 +547,7 @@ async function syncWithFirebase() {
   if (!state.playerName) return;
   const myPow = getSortedUnits().slice(0, 3).reduce((s, u) => s + getUnitPower(u), 0);
   try {
-    await fetch(`${FIREBASE_DB}/players/${state.playerId}.json`, {
+    await fbFetch(`/players/${state.playerId}.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -552,18 +560,18 @@ async function syncWithFirebase() {
         updatedAt: Date.now()
       })
     });
-    const pRes = await fetch(`${FIREBASE_DB}/players.json`);
-    const pData = await pRes.json();
-    if (pData) realPlayersMap = pData;
+      const pRes = await fbFetch(`/players.json`);
+  const pData = await pRes.json();
+  if (pData) realPlayersMap = pData;
 
-    const cRes = await fetch(`${FIREBASE_DB}/config.json`);
-    const cData = await cRes.json();
-    if (cData) {
-      Object.assign(state.config, cData);
-      updateUI();
-    }
+  const cRes = await fbFetch(`/config.json`);
+  const cData = await cRes.json();
+  if (cData) {
+    Object.assign(state.config, cData);
+    updateUI();
+  }
 
-    const mRes = await fetch(`${FIREBASE_DB}/mails.json`);
+  const mRes = await fbFetch(`/mails.json`);
     const mData = await mRes.json();
     if (mData) {
       globalMails = mData;
@@ -877,9 +885,11 @@ function animate3DLoop() {
     });
     const w = homeRenderer.domElement.clientWidth, h = homeRenderer.domElement.clientHeight;
     homeBldgMeshes.forEach(b => {
-      const v = new THREE.Vector3(b.x, b.y, b.z).project(homeCam);
-      b.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-      b.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+            const v = new THREE.Vector3(n.x, n.y, n.z).project(worldCam);
+      const sx = (v.x * 0.5 + 0.5) * w, sy = (-v.y * 0.5 + 0.5) * h;
+      n.el.style.display = (v.z > 1 || sx < -80 || sx > w + 80 || sy < -80 || sy > h + 80) ? 'none' : 'block';
+      n.el.style.left = sx + 'px';
+      n.el.style.top = sy + 'px';
     });
     homeRenderer.render(homeScene, homeCam);
   }
@@ -1413,7 +1423,7 @@ function init() {
     const itemQty = Number(document.getElementById('gift-item-qty').value) || 1;
 
     const mailId = "MAIL-" + Date.now();
-    await fetch(`${FIREBASE_DB}/mails/${mailId}.json`, {
+        await fbFetch(`/mails/${mailId}.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetId, title, body, gold, mat, itemId, itemQty, createdAt: Date.now() })
@@ -1433,7 +1443,7 @@ function init() {
     c.gachaMat = Math.max(0, Number(document.getElementById('cfg-gacha-mat').value));
     c.cityGold = Math.max(0, Number(document.getElementById('cfg-city-gold').value));
 
-    await fetch(`${FIREBASE_DB}/config.json`, {
+    fbFetch(`/config.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(c)
