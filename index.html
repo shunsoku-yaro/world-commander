@@ -317,15 +317,19 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       <div class="army-side" id="ally-sprites"></div>
       <div style="display:flex; align-items:center; font-weight:bold; color:#ef4444; font-size:0.85rem;">VS</div>
       <div class="army-side" id="enemy-sprites"></div>
-    </div>
+          </div>
+    <div class="battle-log" id="battle-log"></div>
+  </div>
+</div>
 <script>
-let FIREBASE_DB = "https://firebasedatabase.app";
+const pName = "my-own-army-default-rtdb";
+let FIREBASE_DB = "https://" + pName + ".asia-northeast1.firebasedatabase.app";
 async function fbFetch(path, opts) {
   try {
     const r = await fetch(FIREBASE_DB + path, opts);
     if (r.ok) return r;
   } catch (e) {}
-  FIREBASE_DB = "https://firebaseio.com";
+  FIREBASE_DB = "https://" + pName + ".firebaseio.com";
   return fetch(FIREBASE_DB + path, opts);
 }
 const UNIT_IMG_CACHE = {};
