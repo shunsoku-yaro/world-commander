@@ -139,6 +139,8 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
   <button class="side-menu-btn bag" id="btn-open-bag">持ち物</button>
   <button class="side-menu-btn mail" id="btn-open-mail">メール<span class="mail-badge" id="ui-mail-badge">0</span></button>
   <button class="side-menu-btn rank" id="btn-open-rank">ランキング</button>
+  <button class="side-menu-btn" style="border-color:#fb923c; color:#fed7aa;" id="btn-open-quest">任務</button>
+
 </div>
 
 <!-- 左下「自国」・右下「世界」 -->
@@ -169,6 +171,15 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
           <button class="action-btn btn-success" id="btn-adm-pop">国民 +10,000人</button>
           <button class="action-btn btn-danger" id="btn-adm-boss">巨大ワールドボスを強制出現</button>
           <button class="action-btn" id="btn-adm-items">全20種アイテムを各5個テスト支給</button>
+<!-- 特定プレイヤーBAN制御 -->
+          <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #ef4444; margin:8px 0;">
+            <div style="font-size:0.75rem; color:#f87171; font-weight:bold; margin-bottom:6px;">▼ 特定プレイヤーBAN制御</div>
+            <input type="text" id="ban-target-id" placeholder="対象プレイヤーID（例: UID-123456）">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+              <button class="action-btn btn-danger" style="margin:0; padding:6px;" id="btn-ban-exec">BAN実行</button>
+              <button class="action-btn btn-success" style="margin:0; padding:6px;" id="btn-ban-lift">BAN解除</button>
+            </div>
+          </div>
 
           <!-- 自分のプレイヤーLv操作 -->
           <div style="background:#020617; padding:8px; border-radius:6px; border:1px solid #334155; margin:8px 0;">
@@ -254,9 +265,15 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
     </div>
 
     <!-- アイテム商店 -->
-    <div id="view-shop" class="interior-view">
+    <div id="view-shop" class="interior-view interior-shop">
       <div class="interior-header"><h3>アイテム商店</h3><button class="back-btn" data-back="1">閉じる</button></div>
       <div class="interior-box">
+        <div style="font-size:0.8rem; color:#34d399; font-weight:bold; margin-bottom:6px;">▼ 毎日ログイン無料補給</div>
+        <button class="action-btn btn-success" id="btn-daily-free">本日の無料報酬を受け取る（資金+1,000 / R資金宝箱×1）</button>
+      </div>
+      <div class="interior-box">
+        <div style="font-size:0.8rem; color:#fbbf24; font-weight:bold; margin-bottom:6px;">▼ 特別物資パック</div>
+        <div id="shop-pause-notice" style="color:#f87171; font-size:0.78rem; font-weight:bold; margin-bottom:8px;">※現在、ショップでの取引を一時停止しています。</div>
         <button class="action-btn btn-gold" id="btn-pack-1">初心者パック (資金+5,000 / 資材+2,500 / SR資金宝箱×2) - ¥160</button>
         <button class="action-btn btn-gold" id="btn-pack-2">大国バンドル (資金+50,000 / 資材+25,000 / UR資金宝箱×2) - ¥1,500</button>
         <button class="action-btn btn-gold" id="btn-pack-3">特権ボックス (資金+500,000 / 資材+250,000 / LR伝説コア×1) - ¥12,000</button>
@@ -281,6 +298,49 @@ document.write('<scr' + 'ipt src="' + u + '"></scr' + 'ipt>');
       <div id="rank-list-container"></div>
     </div>
   </div>
+    <!-- 施設5: 遠征訓練（1-1〜3-15 全45ステージ＆突破ランキング） -->
+    <div id="view-expedition" class="interior-view">
+      <div class="interior-header"><h3>遠征訓練</h3><button class="back-btn" data-back="1">自国へ戻る</button></div>
+      <div class="interior-box" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.75rem; color:#94a3b8;">現在の最高到達ステージ</div>
+          <div style="font-size:1.1rem; font-weight:bold; color:#fbbf24;" id="exp-current-stage">1-1</div>
+        </div>
+        <button class="action-btn btn-gold" style="width:auto; margin:0; padding:8px 12px; font-size:0.76rem;" id="btn-exp-rank">突破ランキング</button>
+      </div>
+      <div id="exp-rank-box" class="interior-box" style="display:none;"></div>
+      <div class="dex-tabs">
+        <button class="dex-tab active" data-expchap="1">第1章 (1-1〜15)</button>
+        <button class="dex-tab" data-expchap="2">第2章 (2-1〜15)</button>
+        <button class="dex-tab" data-expchap="3">第3章 (3-1〜15)</button>
+      </div>
+      <div id="exp-stage-list"></div>
+    </div>
+
+    <!-- 同盟ビュー（作成・検索・加入・チャット・ランキング・3日連続1位「世界の覇王」） -->
+    <div id="view-alliance" class="interior-view">
+      <div class="interior-header"><h3>同盟本部</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div id="alliance-content-area"></div>
+    </div>
+
+    <!-- 部隊編成カスタム＆兵器合体（マージ）進化ビュー -->
+    <div id="view-deck-edit" class="interior-view">
+      <div class="interior-header"><h3>部隊編成・合体進化</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div class="interior-box">
+        <div style="font-size:0.8rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">▼ 出撃3部隊カスタム（タップで変更）</div>
+        <div id="custom-deck-slots" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;"></div>
+      </div>
+      <div class="interior-box">
+        <div style="font-size:0.8rem; color:#fbbf24; font-weight:bold; margin-bottom:6px;">▼ 保有兵器一覧（強化・合体進化・出撃セット）</div>
+        <div id="owned-unit-manager"></div>
+      </div>
+    </div>
+
+    <!-- デイリーミッション（任務）ビュー -->
+    <div id="view-quest" class="interior-view">
+      <div class="interior-header"><h3>デイリー任務</h3><button class="back-btn" data-back="1">閉じる</button></div>
+      <div id="daily-quest-list"></div>
+    </div>
   
   <!-- ② 世界マップ（Botあり・実在プレイヤーあり・ワールドボスあり） -->
   <div id="screen-world" class="screen">
@@ -730,6 +790,18 @@ function buildUltimateHomeBuildings() {
   dexG.position.set(4.2, 0, 4.2);
   homeScene.add(dexG);
   addBldgLabel(layer, dexG, "dex", "兵器図鑑", "view-dex", 4.2, 4.5, 4.2);
+    // 5. 遠征訓練（中央北側の赤い旗＆装甲訓練ドーム）
+  const expG = new THREE.Group();
+  const eBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.1, 1.4, 8), new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.65, roughness: 0.25 }));
+  eBase.position.y = 1.0;
+  const eRing = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.22, 12, 24), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.15 }));
+  eRing.rotation.x = Math.PI / 2; eRing.position.y = 1.8;
+  const ePole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+  ePole.position.y = 2.6;
+  expG.add(eBase, eRing, ePole);
+  expG.position.set(0, 0, -6.2);
+  homeScene.add(expG);
+  addBldgLabel(layer, expG, "exp", "遠征訓練", "view-expedition", 0, 4.2, -6.2);
 }
 
 function addBldgLabel(layer, group, id, name, viewId, x, y, z) {
@@ -1471,6 +1543,462 @@ function init() {
   }, 1000);
   setInterval(syncWithFirebase, 15000);
 }
+  
+// === 【第1弾】セキュリティ強化・BAN・ショップ制御 ===
+const SHOP_PAUSED = true; // ← false に変えるだけですぐ取引再開可能！
+
+(function setupSecurityAndShop() {
+  // 1. ショップ一時停止と毎日無料ログイン報酬
+  if (SHOP_PAUSED) {
+    ['btn-pack-1', 'btn-pack-2', 'btn-pack-3'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.disabled = true;
+        el.style.opacity = "0.45";
+        el.onclick = (e) => { e.stopImmediatePropagation(); alert("現在、取引を一時停止しています。"); };
+      }
+    });
+  } else {
+    const notice = document.getElementById('shop-pause-notice');
+    if (notice) notice.style.display = 'none';
+  }
+
+  const dailyBtn = document.getElementById('btn-daily-free');
+  if (dailyBtn) {
+    dailyBtn.onclick = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      if (state.lastDailyDate === today) { alert("本日の無料報酬はすでに受け取り済みです！"); return; }
+      state.lastDailyDate = today;
+      state.gold += 1000;
+      addItem("gold_box_r", 1);
+      saveGame(); updateUI();
+      alert("本日の無料報酬（資金+1,000 / R資金宝箱×1）を受け取りました！");
+    };
+  }
+
+  // 2. 管理者BAN実行・解除
+  const banExec = document.getElementById('btn-ban-exec');
+  const banLift = document.getElementById('btn-ban-lift');
+  if (banExec) {
+    banExec.onclick = async () => {
+      const tid = document.getElementById('ban-target-id').value.trim();
+      if (!tid) { alert("対象プレイヤーIDを入力してください。"); return; }
+      await fbFetch(`/banned/${tid}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ banned: true, at: Date.now() }) });
+      await fbFetch(`/players/${tid}.json`, { method: "DELETE" });
+      alert(`ID: ${tid} をBANし、世界マップとランキングから除外しました。`);
+    };
+  }
+  if (banLift) {
+    banLift.onclick = async () => {
+      const tid = document.getElementById('ban-target-id').value.trim();
+      if (!tid) { alert("対象プレイヤーIDを入力してください。"); return; }
+      await fbFetch(`/banned/${tid}.json`, { method: "DELETE" });
+      alert(`ID: ${tid} のBANを解除しました。`);
+    };
+  }
+
+  // 3. セキュリティ強化（不正数値ガード＆リアルタイムBANチェック）
+  setInterval(async () => {
+    if (state.gold < 0 || isNaN(state.gold)) state.gold = 0;
+    if (state.mat < 0 || isNaN(state.mat)) state.mat = 0;
+    if (state.playerLevel < 1 || isNaN(state.playerLevel)) state.playerLevel = 1;
+    try {
+      const res = await fbFetch(`/banned/${state.playerId}.json`);
+      const data = await res.json();
+      if (data && data.banned) {
+        document.body.innerHTML = `<div style="background:#020617;color:#ef4444;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;"><h2>アクセス制限（BAN）</h2><p style="color:#cbd5e1;margin-top:10px;">あなたのアカウント（${state.playerId}）は管理者により利用制限されています。</p></div>`;
+      }
+    } catch (e) {}
+  }, 5000);
+})();
+  
+// === 【第2〜4弾】遠征訓練・同盟・世界の覇王・合体進化・編成カスタム・デイリー任務 ===
+(function initAdvancedSystems() {
+  // 拡張データの初期化
+  if (!state.expStageCleared) state.expStageCleared = 0; // 0〜45 (1-1は1, 3-15は45)
+  if (!state.customDeckUids) state.customDeckUids = [];
+  if (!state.allianceId) state.allianceId = "";
+  if (!state.dailyQuest) state.dailyQuest = { date: "", wins: 0, forges: 0, exps: 0, cities: 0, claimed: [] };
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  if (state.dailyQuest.date !== todayStr) {
+    state.dailyQuest = { date: todayStr, wins: 0, forges: 0, exps: 0, cities: 0, claimed: [] };
+  }
+
+  // 1. 兵器の星ランク対応の戦力計算＆カスタム出撃3部隊の反映
+  window.getUnitPower = function(u) {
+    const m = UNIT_MASTER.find(x => x.id === u.masterId);
+    const starMult = 1 + ((u.stars || 1) - 1) * 0.45;
+    return Math.floor(m.basePower * (1 + (u.level - 1) * 0.25) * starMult);
+  };
+
+  window.getSortedUnits = function() {
+    const all = [...state.ownedUnits].sort((a, b) => getUnitPower(b) - getUnitPower(a));
+    if (state.customDeckUids && state.customDeckUids.length > 0) {
+      const custom = state.customDeckUids.map(uid => all.find(x => x.uid === uid)).filter(Boolean);
+      const rest = all.filter(x => !state.customDeckUids.includes(x.uid));
+      return [...custom, ...rest];
+    }
+    return all;
+  };
+
+  // 左下の駐機スロットをタップで「部隊編成・合体進化」画面を開けるように拡張
+  const origUpdateUI = window.updateUI;
+  window.updateUI = function() {
+    origUpdateUI();
+    const sorted = getSortedUnits();
+    document.getElementById('island-unit-grid').innerHTML = sorted.slice(0, 3).map(u => {
+      const m = UNIT_MASTER.find(x => x.id === u.masterId);
+      const st = "★".repeat(u.stars || 1);
+      return `<div class="deck-slot" style="border-color:var(--${m.rarity.toLowerCase()}-color)" data-open-deck="1"><img src="${getUnit3DImage(m.id, m.type, m.rarity)}"><div class="deck-lv">${st} Lv.${u.level}</div></div>`;
+    }).join('');
+    document.querySelectorAll('[data-open-deck]').forEach(el => {
+      el.onclick = () => { enterLocation('view-deck-edit', 0, 0); renderDeckAndMerge(); };
+    });
+  };
+
+  // 2. 部隊編成カスタム＆兵器合体（マージ）進化画面
+  window.renderDeckAndMerge = function() {
+    const sorted = getSortedUnits();
+    const deckBox = document.getElementById('custom-deck-slots');
+    deckBox.innerHTML = [0, 1, 2].map(idx => {
+      const u = sorted[idx];
+      if (!u) return `<div class="deck-slot" style="padding:10px;">空き</div>`;
+      const m = UNIT_MASTER.find(x => x.id === u.masterId);
+      return `<div class="deck-slot" style="padding:4px;border-color:#38bdf8;"><div style="font-size:0.6rem;color:#38bdf8;">第${idx+1}部隊</div><img src="${getUnit3DImage(m.id, m.type, m.rarity)}" style="height:40px;"><div style="font-size:0.62rem;font-weight:bold;">${m.name}</div><div class="deck-lv">${"★".repeat(u.stars||1)} Lv.${u.level}</div></div>`;
+    }).join('');
+
+    const listBox = document.getElementById('owned-unit-manager');
+    listBox.innerHTML = sorted.map(u => {
+      const m = UNIT_MASTER.find(x => x.id === u.masterId);
+      const sameUnits = state.ownedUnits.filter(x => x.masterId === u.masterId && x.uid !== u.uid);
+      const canMerge = sameUnits.length > 0 && (u.stars || 1) < 5;
+      const inDeck = sorted.slice(0, 3).some(x => x.uid === u.uid);
+      return `
+        <div class="inv-card">
+          <img src="${getUnit3DImage(m.id, m.type, m.rarity)}" style="width:64px;height:42px;object-fit:cover;border-radius:4px;">
+          <div class="inv-info">
+            <div class="inv-title"><span class="badge ${m.rarity}">${m.rarity}</span> ${m.name} <span style="color:#fbbf24;">${"★".repeat(u.stars||1)}</span></div>
+            <div class="inv-desc">Lv.${u.level} / 戦力:${getUnitPower(u).toLocaleString()}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <button class="inv-use-btn" style="background:${inDeck?'#475569':'#2563eb'};border-color:#60a5fa;padding:4px 8px;font-size:0.68rem;" data-setdeck="${u.uid}">${inDeck?'出撃中':'出撃セット'}</button>
+            ${canMerge ? `<button class="inv-use-btn" style="background:#d97706;border-color:#fbbf24;padding:4px 8px;font-size:0.68rem;" data-merge="${u.uid}">合体進化</button>` : ''}
+            <button class="inv-use-btn" style="padding:4px 8px;font-size:0.68rem;" data-upmodal="${u.uid}">Lv強化</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listBox.querySelectorAll('[data-setdeck]').forEach(b => b.onclick = () => {
+      const uid = Number(b.dataset.setdeck);
+      const cur = getSortedUnits().slice(0, 3).map(x => x.uid).filter(x => x !== uid);
+      state.customDeckUids = [uid, ...cur].slice(0, 3);
+      saveGame(); updateUI(); renderDeckAndMerge();
+    });
+
+    listBox.querySelectorAll('[data-merge]').forEach(b => b.onclick = () => {
+      const uid = Number(b.dataset.merge);
+      const target = state.ownedUnits.find(x => x.uid === uid);
+      const fodderIdx = state.ownedUnits.findIndex(x => x.masterId === target.masterId && x.uid !== uid);
+      if (fodderIdx === -1) return;
+      state.ownedUnits.splice(fodderIdx, 1);
+      target.stars = (target.stars || 1) + 1;
+      saveGame(); updateUI(); renderDeckAndMerge();
+      alert(`合体進化成功！ランクが ${"★".repeat(target.stars)} に上昇し、戦力が大幅にアップしました！`);
+    });
+
+    listBox.querySelectorAll('[data-upmodal]').forEach(b => b.onclick = () => openUnitModal(Number(b.dataset.upmodal)));
+  };
+
+  // 3. 遠征訓練（1-1〜3-15 全45ステージ＆突破ランキング）
+  function stageNumToText(num) {
+    if (num <= 0) return "未挑戦";
+    const ch = Math.ceil(num / 15);
+    const st = ((num - 1) % 15) + 1;
+    return `${ch}-${st}`;
+  }
+
+  window.renderExpedition = function(chap = 1) {
+    const nextNum = Math.min(45, (state.expStageCleared || 0) + 1);
+    document.getElementById('exp-current-stage').textContent = state.expStageCleared >= 45 ? "全45ステージ制覇！" : `次回挑戦: ${stageNumToText(nextNum)}`;
+
+    const box = document.getElementById('exp-stage-list');
+    let html = "";
+    for (let i = 1; i <= 15; i++) {
+      const globalIdx = (chap - 1) * 15 + i;
+      const cleared = globalIdx <= (state.expStageCleared || 0);
+      const unlocked = globalIdx <= (state.expStageCleared || 0) + 1;
+      const enemyPow = Math.floor(180 * Math.pow(1.16, globalIdx - 1));
+      const army = ["陸軍", "海軍", "空軍"][globalIdx % 3];
+      html += `
+        <div class="inv-card" style="opacity:${unlocked ? 1 : 0.45}; border-color:${cleared ? '#34d399' : '#334155'};">
+          <div class="inv-info">
+            <div class="inv-title">ステージ ${chap}-${i} [${army}] ${cleared ? '<span class="badge SR">制覇済</span>' : ''}</div>
+            <div class="inv-desc">推奨戦力: ${enemyPow.toLocaleString()} / 報酬: 資金+${globalIdx*300} & 宝箱</div>
+          </div>
+          ${unlocked ? `<button class="inv-use-btn" data-expidx="${globalIdx}" data-exppow="${enemyPow}" data-exparmy="${army}">出撃</button>` : `<span style="font-size:0.7rem;color:#64748b;">未解放</span>`}
+        </div>
+      `;
+    }
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-expidx]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.expidx);
+        const pow = Number(btn.dataset.exppow);
+        const army = btn.dataset.exparmy;
+        window._pendingExpStage = idx;
+        startBattle(`遠征訓練 ${stageNumToText(idx)}`, idx * 2, pow, false, army);
+      };
+    });
+  };
+
+  document.querySelectorAll('[data-expchap]').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('[data-expchap]').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderExpedition(Number(tab.dataset.expchap));
+    };
+  });
+
+  document.getElementById('btn-exp-rank').onclick = async () => {
+    const rBox = document.getElementById('exp-rank-box');
+    rBox.style.display = rBox.style.display === 'none' ? 'block' : 'none';
+    if (rBox.style.display === 'block') {
+      await syncWithFirebase();
+      const list = Object.values(realPlayersMap).filter(p => p && p.name && p.id);
+      list.sort((a, b) => (b.expCleared || 0) - (a.expCleared || 0) || (b.power || 0) - (a.power || 0));
+      rBox.innerHTML = `<div style="font-size:0.8rem;color:#fbbf24;font-weight:bold;margin-bottom:6px;">▼ 遠征訓練 突破ランキング</div>` +
+        list.map((p, i) => `<div style="font-size:0.75rem;padding:4px 0;border-bottom:1px solid #1e293b;">${i+1}位: <strong>${p.name}</strong> (${p.id}) - 最高到達: <span style="color:#38bdf8;">${stageNumToText(p.expCleared || 0)}</span></div>`).join('');
+    }
+  };
+
+  // 4. 同盟機能（作成・検索・加入・チャット・ランキング・3日連続1位「世界の覇王」）
+  document.getElementById('btn-open-alliance').onclick = () => {
+    switchTab('home');
+    document.getElementById('view-alliance').classList.add('active');
+    renderAllianceView();
+  };
+
+  window.renderAllianceView = async function() {
+    const area = document.getElementById('alliance-content-area');
+    area.innerHTML = `<div class="interior-box" style="text-align:center;">同盟データを同期中...</div>`;
+    await syncWithFirebase();
+    let alliances = {};
+    try {
+      const res = await fbFetch(`/alliances.json`);
+      alliances = (await res.json()) || {};
+    } catch (e) {}
+
+    // 同盟ごとの合計戦力を計算し、1位継続時間（72時間＝3日以上で「世界の覇王」）を判定
+    const rankedAlliances = Object.values(alliances).map(al => {
+      const members = Object.values(realPlayersMap).filter(p => p && p.allianceId === al.id);
+      const totalPower = members.reduce((s, m) => s + (m.power || 0), 0);
+      return { ...al, members, totalPower };
+    }).sort((a, b) => b.totalPower - a.totalPower);
+
+    let kingAllianceId = "";
+    if (rankedAlliances.length > 0) {
+      const topAl = rankedAlliances[0];
+      const now = Date.now();
+      if (!topAl.rank1Since) {
+        topAl.rank1Since = now;
+        await fbFetch(`/alliances/${topAl.id}/rank1Since.json`, { method: "PUT", body: JSON.stringify(now) });
+      }
+      if (now - topAl.rank1Since >= 3 * 24 * 60 * 60 * 1000) {
+        kingAllianceId = topAl.id;
+      }
+    }
+
+    const myAl = state.allianceId ? rankedAlliances.find(a => a.id === state.allianceId) : null;let html = "";
+
+    if (!myAl) {
+      html += `
+        <div class="interior-box">
+          <div style="font-size:0.82rem;color:#38bdf8;font-weight:bold;margin-bottom:6px;">▼ 新しい同盟を創設する</div>
+          <input type="text" id="new-alliance-name" maxlength="12" placeholder="同盟名（12文字以内）">
+          <button class="action-btn btn-gold" id="btn-create-alliance" style="margin-bottom:0;">同盟を作成する</button>
+        </div>
+        <div class="interior-box">
+          <div style="font-size:0.82rem;color:#34d399;font-weight:bold;margin-bottom:6px;">▼ 同盟を検索して加入する</div>
+          <input type="text" id="search-alliance-input" placeholder="同盟名で検索...">
+          <div id="alliance-search-results"></div>
+        </div>`;
+    } else {
+      const isKing = myAl.id === kingAllianceId;
+      const daysHeld = myAl.rank1Since ? Math.floor((Date.now() - myAl.rank1Since) / (24 * 60 * 60 * 1000)) : 0;
+      html += `
+        <div class="interior-box" style="border-color:#fbbf24;">
+          <div style="font-size:1rem;font-weight:bold;color:#fff;">${isKing ? '👑【世界の覇王】' : ''}${myAl.name}</div>
+          <div style="font-size:0.75rem;color:#94a3b8;margin:4px 0;">盟主: ${myAl.leaderName} / メンバー: ${myAl.members.length}人 / 合計戦力: ${myAl.totalPower.toLocaleString()}</div>
+          ${rankedAlliances[0]?.id === myAl.id ? `<div style="font-size:0.75rem;color:#fbbf24;font-weight:bold;">現在ランキング1位！（連続キープ: ${daysHeld}日 / 3日達成で世界の覇王）</div>` : ''}
+          <button class="action-btn btn-danger" style="margin-top:8px;margin-bottom:0;padding:6px;" id="btn-leave-alliance">同盟を脱退する</button>
+        </div>
+        <div class="interior-box">
+          <div style="font-size:0.8rem;color:#38bdf8;font-weight:bold;margin-bottom:6px;">▼ 同盟チャット</div>
+          <div id="al-chat-log" style="background:#020617;height:110px;overflow-y:auto;padding:6px;border-radius:4px;font-size:0.72rem;margin-bottom:6px;">
+            ${Object.values(myAl.chats || {}).map(c => `<div><strong style="color:#fbbf24;">${c.sender}:</strong> ${c.text}</div>`).join('') || 'まだメッセージはありません'}
+          </div>
+          <div style="display:flex;gap:4px;">
+            <input type="text" id="al-chat-input" placeholder="メッセージを入力" style="margin:0;">
+            <button class="action-btn" id="btn-send-al-chat" style="width:75px;margin:0;padding:6px;">送信</button>
+          </div>
+        </div>`;
+    }
+
+    html += `<div class="interior-box"><div style="font-size:0.82rem;color:#c084fc;font-weight:bold;margin-bottom:6px;">▼ 同盟ランキング（3日連続1位で「世界の覇王」）</div>` +
+      (rankedAlliances.length === 0 ? `<div style="font-size:0.75rem;color:#94a3b8;">まだ同盟がありません。</div>` :
+      rankedAlliances.map((al, i) => `
+        <div class="rank-row">
+          <div class="rank-num">${i+1}位</div>
+          <div style="flex:1;">
+            <div style="font-weight:bold;font-size:0.84rem;">${al.id === kingAllianceId ? '👑【世界の覇王】' : ''}${al.name}</div>
+            <div style="font-size:0.68rem;color:#94a3b8;">人数: ${al.members.length}人 / 総戦力: ${al.totalPower.toLocaleString()}</div>
+          </div>
+        </div>`).join('')) + `</div>`;
+
+    area.innerHTML = html;
+
+    if (!myAl) {
+      const renderSearch = (kw = "") => {
+        const filtered = rankedAlliances.filter(a => a.name.includes(kw));
+        document.getElementById('alliance-search-results').innerHTML = filtered.map(al => `
+          <div class="inv-card">
+            <div class="inv-info"><div class="inv-title">${al.name}</div><div class="inv-desc">メンバー:${al.members.length}人 / 戦力:${al.totalPower.toLocaleString()}</div></div>
+            <button class="inv-use-btn" data-join="${al.id}">加入する</button>
+          </div>`).join('') || `<div style="font-size:0.74rem;color:#94a3b8;">該当する同盟がありません</div>`;
+        document.querySelectorAll('[data-join]').forEach(b => b.onclick = async () => {
+          state.allianceId = b.dataset.join;
+          saveGame(); await syncWithFirebase(); renderAllianceView();
+        });
+      };
+      renderSearch();
+      document.getElementById('search-alliance-input').oninput = (e) => renderSearch(e.target.value.trim());
+      document.getElementById('btn-create-alliance').onclick = async () => {
+        const name = document.getElementById('new-alliance-name').value.trim();
+        if (!name) { alert("同盟名を入力してください。"); return; }
+        const alId = "AL-" + Date.now();
+        await fbFetch(`/alliances/${alId}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: alId, name, leaderId: state.playerId, leaderName: state.playerName, rank1Since: Date.now() })
+        });
+        state.allianceId = alId;
+        saveGame(); await syncWithFirebase(); renderAllianceView();
+      };
+    } else {
+      document.getElementById('btn-leave-alliance').onclick = async () => {
+        if (!confirm("本当に同盟を脱退しますか？")) return;
+        state.allianceId = "";
+        saveGame(); await syncWithFirebase(); renderAllianceView();
+      };
+      document.getElementById('btn-send-al-chat').onclick = async () => {
+        const txt = document.getElementById('al-chat-input').value.trim();
+        if (!txt) return;
+        await fbFetch(`/alliances/${myAl.id}/chats/${Date.now()}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sender: state.playerName, text: txt })
+        });
+        renderAllianceView();
+      };
+    }
+  };
+
+  // 5. デイリーミッション（任務）
+  document.getElementById('btn-open-quest').onclick = () => {
+    switchTab('home');
+    document.getElementById('view-quest').classList.add('active');
+    renderDailyQuests();
+  };
+
+  window.renderDailyQuests = function() {
+    const q = state.dailyQuest;
+    const tasks = [
+      { id: "q_win", title: "敵基地・CPUに3回勝利する", cur: q.wins, max: 3, rewardText: "SR 資金宝箱×1", fn: () => addItem("gold_box_sr", 1) },
+      { id: "q_forge", title: "兵器製造工場で3回製造する", cur: q.forges, max: 3, rewardText: "R 陸海空・製造要請書×1", fn: () => addItem("tkt_r", 1) },
+      { id: "q_exp", title: "遠征訓練を1回クリアする", cur: q.exps, max: 1, rewardText: "SR 精密改造キット×1", fn: () => addItem("up_sr", 1) },
+      { id: "q_city", title: "都市を1回拡張する", cur: q.cities, max: 1, rewardText: "R 移住許可証×2", fn: () => addItem("pop_r", 2) }
+    ];
+    document.getElementById('daily-quest-list').innerHTML = tasks.map(t => {
+      const done = t.cur >= t.max;
+      const claimed = q.claimed.includes(t.id);
+      return `
+        <div class="inv-card">
+          <div class="inv-info">
+            <div class="inv-title">${t.title} (${Math.min(t.cur, t.max)}/${t.max})</div>
+            <div class="inv-desc">報酬: ${t.rewardText}</div>
+          </div>
+          ${claimed ? `<span style="font-size:0.72rem;color:#64748b;">受取済</span>` : (done ? `<button class="inv-use-btn" data-qclaim="${t.id}">受取</button>` : `<span style="font-size:0.72rem;color:#94a3b8;">進行中</span>`)}
+        </div>`;
+    }).join('');
+    document.querySelectorAll('[data-qclaim]').forEach(b => b.onclick = () => {
+      const task = tasks.find(x => x.id === b.dataset.qclaim);
+      if (!task || q.claimed.includes(task.id)) return;
+      q.claimed.push(task.id);
+      task.fn(); saveGame(); renderDailyQuests();
+      alert(`任務報酬（${task.rewardText}）を受け取りました！`);
+    });
+  };
+
+  // 既存の戦闘・製造・都市拡張・施設移動・Firebase同期に新データを連動させる
+  const origEnter = window.enterLocation;
+  window.enterLocation = function(viewId, bx, bz) {
+    origEnter(viewId, bx, bz);
+    if (viewId === 'view-expedition') renderExpedition(1);
+  };
+
+  const origSync = window.syncWithFirebase;
+  window.syncWithFirebase = async function() {
+    await origSync();
+    if (!state.playerName) return;
+    try {
+      await fbFetch(`/players/${state.playerId}/expCleared.json`, { method: "PUT", body: JSON.stringify(state.expStageCleared || 0) });
+      await fbFetch(`/players/${state.playerId}/allianceId.json`, { method: "PUT", body: JSON.stringify(state.allianceId || "") });
+    } catch (e) {}
+  };
+
+  const origStartBattle = window.startBattle;
+  window.startBattle = function(enemyName, lv, power, isBoss, enemyMainType) {
+    origStartBattle(enemyName, lv, power, isBoss, enemyMainType);
+    const checkWin = setInterval(() => {
+      if (!state.inBattle) {
+        clearInterval(checkWin);
+        const logTxt = document.getElementById('battle-log').textContent;
+        if (logTxt.includes('[VICTORY]')) {
+          state.dailyQuest.wins++;
+          if (window._pendingExpStage) {
+            state.dailyQuest.exps++;
+            if (window._pendingExpStage > (state.expStageCleared || 0)) {
+              state.expStageCleared = window._pendingExpStage;
+            }
+            window._pendingExpStage = null;
+            if (document.getElementById('view-expedition').classList.contains('active')) {
+              renderExpedition(Math.ceil((state.expStageCleared || 1) / 15));
+            }
+          }
+          saveGame(); syncWithFirebase();
+        } else {
+          window._pendingExpStage = null;
+        }
+      }
+    }, 400);
+  };
+
+  const origForge = window.startForgeGacha;
+  window.startForgeGacha = function(armyType, freeTicketRarity) {
+    origForge(armyType, freeTicketRarity);
+    state.dailyQuest.forges++;
+    saveGame();
+  };
+
+  const cityBtn = document.getElementById('btn-upgrade-city');
+  const origCityClick = cityBtn.onclick;
+  cityBtn.onclick = () => {
+    origCityClick();
+    state.dailyQuest.cities++;
+    saveGame();
+  };
+})();
 init();
 </script>
 </body>
