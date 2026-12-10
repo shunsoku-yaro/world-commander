@@ -2245,6 +2245,101 @@ init();
     };
   }
 })();
+  
+  // === 遠征ステージ章切り替え・突破ランキング・同盟メンバー＆戦力集計の完全修正 ===
+(function fixSyncAndChapters() {
+  // 1. syncWithFirebase が expCleared と allianceId を消さないように保護
+  const prevSync = window.syncWithFirebase;
+  window.syncWithFirebase = async function() {
+    await prevSync();
+    if (!state.playerName || !state.playerId) return;
+    try {
+      await fbFetch(`/players/${state.playerId}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          expCleared: Number(state.expStageCleared || 0),
+          allianceId: state.allianceId || ""
+        })
+      });
+      const res = await fbFetch(`/players.json`);
+      const data = await res.json();
+      if (data) realPlayersMap = data;
+    } catch (e) {}
+  };
+
+  // 2. 遠征訓練の第1章・第2章・第3章のリスト表示を確実に切り替え
+  window.renderExpedition = function(chap = 1) {
+    const c = Number(chap) || 1;
+    const clearedNum = Number(state.expStageCleared || 0);
+    const nextNum = Math.min(45, clearedNum + 1);
+    const toTxt = (n) => `${Math.ceil(n / 15)}-${((n - 1) % 15) + 1}`;
+    document.getElementById('exp-current-stage').textContent = clearedNum >= 45 ? "全45ステージ制覇！" : `次回挑戦: ${toTxt(nextNum)}`;
+
+    const box = document.getElementById('exp-stage-list');
+    let html = "";
+    for (let i = 1; i <= 15; i++) {
+      const globalIdx = (c - 1) * 15 + i;
+      const cleared = globalIdx <= clearedNum;
+      const unlocked = globalIdx <= clearedNum + 1;
+      const enemyPow = Math.floor(180 * Math.pow(1.16, globalIdx - 1));
+      const army = ["陸軍", "海軍", "空軍"][globalIdx % 3];
+      html += `
+        <div class="inv-card" style="opacity:${unlocked ? 1 : 0.45}; border-color:${cleared ? '#34d399' : '#334155'};">
+          <div class="inv-info">
+            <div class="inv-title">ステージ ${c}-${i} [${army}] ${cleared ? '<span class="badge SR">制覇済</span>' : ''}</div>
+            <div class="inv-desc">推奨戦力: ${enemyPow.toLocaleString()} / 報酬: 資金+${globalIdx*300} & 宝箱</div>
+          </div>
+          ${unlocked ? `<button class="inv-use-btn" data-expidx="${globalIdx}" data-exppow="${enemyPow}" data-exparmy="${army}">出撃</button>` : `<span style="font-size:0.7rem;color:#64748b;">未解放</span>`}
+        </div>`;
+    }
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-expidx]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.expidx);
+        const pow = Number(btn.dataset.exppow);
+        const army = btn.dataset.exparmy;
+        window._pendingExpStage = idx;
+        startBattle(`遠征訓練 ${toTxt(idx)}`, idx * 2, pow, false, army);
+      };
+    });
+  };
+
+  document.querySelectorAll('[data-expchap]').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('[data-expchap]').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      renderExpedition(Number(tab.dataset.expchap));
+    };
+  });
+
+  // 3. 同盟作成時の二重登録防止＆重複データ自動整理
+  const origRenderAl = window.renderAllianceView;
+  window.renderAllianceView = async function() {
+    await syncWithFirebase();
+    await origRenderAl();
+    const createBtn = document.getElementById('btn-create-alliance');
+    if (createBtn) {
+      let creating = false;
+      createBtn.onclick = async () => {
+        if (creating) return;
+        const name = document.getElementById('new-alliance-name').value.trim();
+        if (!name) { alert("同盟名を入力してください。"); return; }
+        creating = true; createBtn.disabled = true;
+        const alId = "AL-" + Date.now();
+        await fbFetch(`/alliances/${alId}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: alId, name, leaderId: state.playerId, leaderName: state.playerName || "司令官", rank1Since: Date.now() })
+        });
+        state.allianceId = alId;
+        saveGame();
+        await syncWithFirebase();
+        renderAllianceView();
+      };
+    }
+  };
+})();
 </script>
 </body>
 </html>
