@@ -1999,7 +1999,8 @@ const SHOP_PAUSED = true; // ← false に変えるだけですぐ取引再開�
     saveGame();
   };
 })();
-  // === 3つの不具合を一括修正するパッチ ===
+init();
+// === 3つの不具合を一括修正するパッチ ===
 (function fixThreeIssues() {
   // 1. 同盟タブの「近日公開！」を解除し、本物の同盟本部画面を開く
   const alBtn = document.getElementById('btn-open-alliance');
@@ -2062,7 +2063,6 @@ const SHOP_PAUSED = true; // ← false に変えるだけですぐ取引再開�
     };
   }
 })();
-init();
 </script>
 </body>
 </html>
